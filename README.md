@@ -26,7 +26,7 @@ The game is in English and Traditional Chinese (繁體中文). The button at the
 - A beaten worm drops the pearls it ate.
 - Streaks multiply your points by up to 4.
 - Surprise events: a pearl rain, a passing giant and a golden rush.
-- Two graphics modes: Light, for phones and slower computers, and Full detail, for fast ones, with a realistic world made in Blender.
+- Two graphics modes: Light, for phones and slower computers, and Full detail, for fast ones, with a realistic world and rider made in Blender.
 
 ## Riding alone and online
 
@@ -54,7 +54,8 @@ On the website, players' browsers connect to each other with the help of the fre
 - `js/trails.js`, `js/sand.js`: tracks, trails and bursting sand
 - `js/lang.js`: the Traditional Chinese text
 - `js/fx.js`, `js/audio.js`, `js/geo.js`: effects, sound and shape helpers
-- `js/real.js`, `js/shapes.js`, `tex/`: the realistic world for Full detail, loaded only when that mode is chosen
+- `js/real.js`, `js/shapes.js`, `tex/`: the realistic world for Full detail
+- `js/man.js`, `js/rider.js`: the realistic rider for Full detail. His body starts from the CC0 [MakeHuman](http://www.makehumancommunity.org) mesh
 - `vendor/`: three.js and PeerJS, both under the MIT license, with their license files
 
 ## Changing the game

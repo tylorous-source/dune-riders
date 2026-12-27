@@ -1,6 +1,7 @@
 // How the riders stand and move on a worm's back.
 import * as THREE from 'three';
 import { mesh, cyl, tor, box } from './geo.js';
+import { real } from './real.js';
 // Sarin stands the whole time: feet wide, knees bent, leaning back against a taut line in each hand
 const STEP_T = .44; export const SIZE = 2.5, TILT = new THREE.Quaternion(), EU = new THREE.Euler(), WIDE = { az: .52, bz: -.52 }, STAND = {
   high: { ...WIDE, hy: -.14, hr: .3, ty: -.3, tx: -.1, nx: .16, ax: -.5, ak: .7, bx: -.12, bk: .42, lx: -1.35, lz: .62, le: -.1, rx: -1.35, rz: -.62, re: -.12, rw: 1.2 },
@@ -8,6 +9,9 @@ const STEP_T = .44; export const SIZE = 2.5, TILT = new THREE.Quaternion(), EU =
   wind: { ty: -.5, ny: .4, rx: -2.9, rz: -.1, re: -.9, rw: 1.5 }, hurl: { tx: .25, ty: .5, ny: -.4, rx: -1, rz: .1, re: -.1, rw: 1.5 },
   brace: { az: .5, bz: -.5, hy: -.52, tx: .95, nx: -.55, ax: -1.5, ak: 2.1, bx: -1.1, bk: 2, lx: -1.75, lz: .3, le: -.45, rx: -1.75, rz: -.3, re: -.45, rw: 1.2 }, // flat to her back, holding on
   soar: { ...WIDE, hy: -.09, hr: .2, tx: -.3, nx: .1, ax: -.35, ak: .45, bx: .05, bk: .3, lx: -2.35, lz: .75, le: -.05, rx: -2.35, rz: -.75, re: -.05, rw: 1.2 } }; // full height at the top of a leap
+// In Full detail he sinks lower and pulls the lines in to his chest, elbows bent
+const DEEP = { hy: -.09, tx: .1, ax: -.24, ak: .4, bx: -.24, bk: .4 }, GRIP = { lx: -.95, lz: .34, le: -.85, rx: -.95, rz: -.34, re: -.85 }, deep = {}; for (const a of ['high', 'low']) { deep[a] = { ...STAND[a], ...GRIP }; for (const k in DEEP) deep[a][k] = (STAND[a][k] || 0) + DEEP[k]; }
+export const standing = act => real.on && deep[act] || STAND[act];
 // He works for every turn: a side step, weight thrown to the inside, and a hard pull on that line
 export const newBody = () => ({ hang: 0, h: 0, hold: 0, way: 0, x: 0, side: 0, step: 0, lead: 1, land: 0 });
 export function sway(p, dt, free, q, body) { const want = Math.abs(q) > .3 ? Math.sign(q) : 0; if (want !== body.side) { body.lead = Math.sign(want - body.side); body.side = want; body.step = STEP_T; } body.step = Math.max(0, body.step - dt); body.x += (q * .62 - body.x) * Math.min(1, dt * 9);
@@ -27,4 +31,4 @@ export function swing(p, q, act, dt, body, busy) { const ok = act === 'high' || 
 // Where he stands: on top, or round her flank while he hangs
 export function place(rider, seat, Q, w, lean, q, body) { const h = body.h, f = h * .5, r = w.r * 1.22; rider.root.position.set(body.x * (1 - Math.abs(h)) + Math.sin(f) * r, .06 + (Math.cos(f) - 1) * r, 0).applyQuaternion(Q).add(seat); rider.root.quaternion.copy(Q).multiply(TILT.setFromEuler(EU.set(lean * (1 - Math.abs(h)) + .12 * Math.abs(h), 0, -q * .34 * (1 - Math.abs(h)) - h * 1.3))); }
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
-export function pullReins(reins, rider, w, on, busy, body, saddle) { if (on) { w.head.updateMatrixWorld(true); rider.root.updateMatrixWorld(true); } const h = body?.h || 0, tight = h > 0 ? 1 : 0; reins.forEach((m, i) => { m.visible = on; if (!on) return; const L = i === 0 || busy; A.set(0, -.3, 0).applyMatrix4(rider.j[L ? 'foreL' : 'foreR'].matrixWorld); B.set(i ? -1.02 : 1.02, .78, .1).applyMatrix4(w.head.matrixWorld); if (h && i === tight) { C.set(-Math.sign(h) * w.r * 1.15, -w.r * .75, w.r * .7).applyQuaternion(saddle.quaternion).add(saddle.position); B.lerp(C, Math.min(1, Math.abs(h) * 1.6)); } m.position.lerpVectors(A, B, .5); m.lookAt(B); m.scale.set(.055, .055, A.distanceTo(B)); }); }
+export function pullReins(reins, rider, w, on, busy, body, saddle) { if (on) { w.head.updateMatrixWorld(true); rider.root.updateMatrixWorld(true); } const h = body?.h || 0, tight = h > 0 ? 1 : 0; reins.forEach((m, i) => { m.visible = on; if (!on) return; const L = i === 0 || busy; A.set(0, -.3, 0).applyMatrix4(rider.j[L ? 'foreL' : 'foreR'].matrixWorld); B.set(i ? -1.02 : 1.02, .78, .1).applyMatrix4(w.head.matrixWorld); if (h && i === tight) { C.set(-Math.sign(h) * w.r * 1.15, -w.r * .75, w.r * .7).applyQuaternion(saddle.quaternion).add(saddle.position); B.lerp(C, Math.min(1, Math.abs(h) * 1.6)); } m.position.lerpVectors(A, B, .5); m.lookAt(B); m.scale.set(real.on ? .035 : .055, real.on ? .035 : .055, A.distanceTo(B)); }); }
