@@ -1,0 +1,43 @@
+// Small pooled effects: one mesh draws every spark, puff and droplet.
+import * as THREE from 'three';
+import { scene, groundAt, LANDS, land } from './world.js';
+import { sfx } from './audio.js';
+const N = 640, bits = [], im = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial(), N), M = new THREE.Matrix4(), C = new THREE.Color(), R = (a = 1) => (Math.random() - .5) * 2 * a;
+im.frustumCulled = false; scene.add(im); for (let i = 0; i < N; i++) { bits.push({ l: 0 }); M.makeScale(0, 0, 0); im.setMatrixAt(i, M); im.setColorAt(i, C.set(0xffffff)); }
+let cur = 0;
+export function burst(x, y, z, n, col, { sp = 4, up = 2, s = .08, l = .6, g = 9, spread = .2 } = {}) { for (let i = 0; i < n; i++) { const b = bits[cur]; im.setColorAt(cur, C.set(Array.isArray(col) ? col[i % col.length] : col)); cur = (cur + 1) % N; Object.assign(b, { x: x + R(spread), y: y + R(spread), z: z + R(spread), vx: R(sp), vy: Math.random() * up + R(.6), vz: R(sp), s: s * (.6 + Math.random() * .8), l: l * (.6 + Math.random() * .7), m: l, g }); } im.instanceColor.needsUpdate = true; }
+// One bit with a chosen direction, for flames and streaks
+export function puff(x, y, z, vx, vy, vz, s, l, col, g = 0) { const b = bits[cur]; im.setColorAt(cur, C.set(col)); im.instanceColor.needsUpdate = true; cur = (cur + 1) % N; Object.assign(b, { x, y, z, vx, vy, vz, s, l, m: l, g }); }
+export const dust = (x, y, z, n = 5) => burst(x, y + .1, z, n, LANDS[land].dust, { sp: 3, up: 3, s: .3, l: .9, g: 4 });
+export const splash = (x, y, z, n = 18) => burst(x, y, z, n, [0x7ff5ea, 0x1fb3bd, 0xf6ffff], { sp: 4, up: 6, s: .12, l: .8 });
+export const sparks = (x, y, z, n = 9) => burst(x, y, z, n, [0xfff0b8, 0xf7b32b], { sp: 6, up: 3, s: .05, l: .3 });
+
+// Warnings on the floor, rolling shock rings, and burning blade waves
+export const marks = [], rings = [];
+const mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
+const mPool = [...Array(8)].map(() => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.RingGeometry(.92, 1, 28).rotateX(-Math.PI / 2), mat(0xe4405a, .95)), b = new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), mat(0xe4405a, .35)); g.add(a, b); g.b = b; g.visible = false; scene.add(g); return g; });
+const rPool = [...Array(3)].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 5, 36).rotateX(Math.PI / 2), mat(0xffd98a, .95)); m.visible = false; scene.add(m); return m; });
+export function mark(x, y, z, r, t, done) { const m = mPool.find(p => !p.visible); if (!m) return; m.visible = true; m.position.set(x, y + .12, z); m.scale.setScalar(r); marks.push({ m, x, y, z, r, t, T: t, done }); }
+export function ring(x, y, z, max, sp, dmg, src) { const m = rPool.find(p => !p.visible); if (!m) return; m.visible = true; rings.push({ m, x, y, z, r: .6, max, sp, dmg, src, hit: new Set() }); }
+export function stepFx(dt, onRing) {
+  for (let i = marks.length; i--;) { const k = marks[i]; k.t -= dt; k.m.b.scale.setScalar(Math.max(.01, 1 - k.t / k.T)); if (k.t <= 0) { k.m.visible = false; marks.splice(i, 1); k.done?.(k); } }
+  for (let i = rings.length; i--;) { const k = rings[i]; k.r += k.sp * dt; k.m.position.set(k.x, k.y + .35, k.z); k.m.scale.set(k.r, 6, k.r); k.m.material.opacity = Math.min(.95, (k.max - k.r) * .4); onRing(k); if (k.r >= k.max) { k.m.visible = false; rings.splice(i, 1); } }
+  for (const b of bits) if (b.l > 0) { b.l -= dt; b.vy -= b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; }
+}
+export function clearFx() { for (const a of [marks, rings]) { for (const k of a) k.m.visible = false; a.length = 0; } }
+export function drawFx() { for (let i = 0; i < N; i++) { const b = bits[i], s = b.l > 0 ? b.s * Math.min(1, b.l / (b.m * .4)) : 0; M.makeScale(s, s, s); if (s) M.setPosition(b.x, b.y, b.z); im.setMatrixAt(i, M); } im.instanceMatrix.needsUpdate = true; }
+
+// Ribbon left behind by a swinging blade
+export class Trail {
+  constructor(col, n = 9) { this.n = n; this.h = []; this.g = new THREE.BufferGeometry(); this.p = new Float32Array(n * 6); this.g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); const ix = []; for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); this.g.setIndex(ix); this.m = new THREE.Mesh(this.g, mat(col, .5)); this.m.material.blending = THREE.AdditiveBlending; this.m.frustumCulled = false; this.m.visible = false; scene.add(this.m); }
+  step(obj, on, a, b) { if (on) { obj.updateWorldMatrix(true, false); const v = new THREE.Vector3(0, 0, a).applyMatrix4(obj.matrixWorld), w = new THREE.Vector3(0, 0, b).applyMatrix4(obj.matrixWorld); this.h.unshift([v, w]); if (this.h.length > this.n) this.h.pop(); } else { this.h.pop(); this.h.pop(); }
+    this.m.visible = this.h.length > 2; if (!this.m.visible) return; for (let i = 0; i < this.n; i++) { const [v, w] = this.h[Math.min(i, this.h.length - 1)], k = i / this.n; this.p.set([v.x + (w.x - v.x) * k * .6, v.y + (w.y - v.y) * k * .6, v.z + (w.z - v.z) * k * .6, w.x, w.y, w.z], i * 6); } this.g.attributes.position.needsUpdate = true; }
+  free() { scene.remove(this.m); this.g.dispose(); this.m.material.dispose(); }
+}
+// The heir's scarf: a short chain that follows, sags and flutters
+export class Scarf {
+  constructor(col, { len = .17, w = .1, grow = .013, side = 0, lift = 0 } = {}) { this.o = { len, w, grow, side, lift }; this.n = 8; this.pt = [...Array(this.n)].map(() => new THREE.Vector3()); this.g = new THREE.BufferGeometry(); this.p = new Float32Array(this.n * 6); this.g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); const ix = []; for (let i = 0; i < this.n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); this.g.setIndex(ix); this.m = new THREE.Mesh(this.g, new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide, emissive: col, emissiveIntensity: .25 })); this.m.frustumCulled = false; this.m.castShadow = true; scene.add(this.m); this.a = new THREE.Vector3(); }
+  step(anchor, yaw, t, dt) { const p = this.pt; this.a.set(.06, .5, -.16); anchor.updateWorldMatrix(true, false); this.a.applyMatrix4(anchor.matrixWorld); if (p[0].distanceToSquared(this.a) > 9) p.forEach((q, i) => q.copy(this.a).y -= i * .1); p[0].copy(this.a); const c = Math.cos(yaw), s = Math.sin(yaw);
+    for (let i = 1; i < this.n; i++) { const q = p[i]; const o = this.o, e = Math.sin(t * 5 - i * .8) * (o.side ? 1.3 : .5) + o.side; q.y += (o.lift - 1.5 + (o.lift ? Math.sin(t * 6.3 - i) * 1.2 : 0)) * dt; q.x += (e * c - s * .7) * dt; q.z += (-e * s - c * .7) * dt; const d = q.distanceTo(p[i - 1]) || 1; q.lerp(p[i - 1], 1 - this.o.len / d); }
+    for (let i = 0; i < this.n; i++) { const w = this.o.w + i * this.o.grow, q = p[i]; const h = this.o.side ? .5 * w : w, u = this.o.side ? .85 * w : .02; this.p.set([q.x - c * h, q.y + (this.o.side ? u * .4 : u), q.z + s * h, q.x + c * h, q.y - (this.o.side ? u * 1.6 : u), q.z - s * h], i * 6); } this.g.attributes.position.needsUpdate = true; this.g.computeVertexNormals(); }
+}

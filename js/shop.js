@@ -1,0 +1,38 @@
+// The shop: coins from beaten worms buy looks and upgrades. Everything is saved for the player.
+const $ = id => document.getElementById(id);
+export const SKINS = [['Sand', 0, 'tansy'], ['Night tide', 80, 'night'], ['Red coral', 120, 'coral'], ['Mint', 160, 'mint'], ['Ghost', 260, 'ghost'], ['Royal gold', 450, 'gold'], ['Lava', 700, 'lava']];
+export const CAPES = [['Red', 0, 0xd9482f], ['Sunflower', 40, 0xf7c23b], ['Sea', 40, 0x35c4c0], ['Moonlight', 70, 0xeef0ff], ['Violet', 70, 0xa060e0], ['Midnight', 110, 0x2a2540]];
+export const UPS = [['hide', 'Tougher hide', 'More health', [60, 130, 240]], ['spear', 'Sharper spears', 'Spears hit harder', [60, 130, 240]], ['bite', 'Stronger bite', 'Bites hit harder', [60, 130, 240]], ['wind', 'Longer surge', 'Surge and dive for longer', [50, 110, 200]], ['flask', 'Extra flask', 'Start with one more heal', [80, 180]]];
+export const POWS = [['fire', 'Fire blast', 'Breathe fire at whatever is in front of you', 150], ['quake', 'Sand quake', 'Shake the ground and stun every worm near you', 250], ['cyclone', 'Cyclone', 'Send a spinning storm that pulls worms in', 400]];
+export const PRIZE = { brine: 10, moss: 15, rust: 25, shard: 25, salt: 30, cinder: 30, slag: 40, hollow: 150, widow: 220, maw: 300, player: 30, win: 40 };
+const fresh = () => ({ rev: 0, coins: 0, skins: [0], capes: [0], skin: 0, cape: 0, ups: {}, pows: [], land: 0 });
+export let bag = fresh();
+// Whatever comes back from storage is checked before use
+function clean(d) { if (!d || typeof d !== 'object') return null; const b = fresh(), n = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi ? v : 0; b.rev = n(d.rev, 1e9); b.coins = n(d.coins, 1e7); b.skins = [...new Set([0, ...(Array.isArray(d.skins) ? d.skins : []).map(v => n(v, SKINS.length - 1))])]; b.capes = [...new Set([0, ...(Array.isArray(d.capes) ? d.capes : []).map(v => n(v, CAPES.length - 1))])]; b.skin = b.skins.includes(d.skin) ? d.skin : 0; b.cape = b.capes.includes(d.cape) ? d.cape : 0; b.land = n(d.land, 2); b.pows = POWS.map(p => p[0]).filter(id => Array.isArray(d.pows) && d.pows.includes(id)); for (const [id, , , cost] of UPS) b.ups[id] = n(d.ups?.[id], cost.length); return b; }
+let doc = null, busy = false, dirty = false, onChange = () => { };
+function save() { bag.rev++; try { localStorage.setItem('pearl.bag', JSON.stringify(bag)); } catch { } push(); onChange(); }
+// The account copy is written one save at a time, and only after it has been read once
+async function push() { if (!doc) return; if (busy) { dirty = true; return; } busy = true; try { await doc.set(JSON.parse(JSON.stringify(bag))); } catch { } busy = false; if (dirty) { dirty = false; push(); } }
+export async function loadBag(changed) { onChange = changed; try { bag = clean(JSON.parse(localStorage.getItem('pearl.bag'))) || bag; } catch { } onChange(); try { const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return; const d = db.doc(`data/users/${id}/pearlrider`), snap = await d.get(); if (snap.metadata?.fromCache) return; const old = snap.exists ? clean(snap.data()) : null; doc = d; if (old && old.rev >= bag.rev) { bag = old; try { localStorage.setItem('pearl.bag', JSON.stringify(bag)); } catch { } onChange(); } else if (bag.rev) push(); } catch { } }
+export const earn = n => { bag.coins += n; save(); };
+export const openLand = i => { if (i <= 2 && i > bag.land) { bag.land = i; save(); return true; } }; // lands open one after another
+export const lvl = id => bag.ups[id] || 0;
+// Online battles are even: upgrades only count when riding alone
+export const fair = { on: false }; const pw = id => fair.on ? 0 : lvl(id);
+export const hasPow = id => fair.on || bag.pows.includes(id); // online, everyone has all three
+export const power = { hp: () => 12 * pw('hide'), spear: () => 1 + .2 * pw('spear'), bite: () => 1 + .25 * pw('bite'), wind: () => 1 - .13 * pw('wind'), flask: () => pw('flask') };
+
+/* ---------- the shop screen ---------- */
+let trial = null; // [skin, cape] being tried on
+export const wearing = () => trial || [bag.skin, bag.cape];
+export const endTrial = () => { trial = null; };
+export function drawShop(tryOn, sound) {
+  const box = $('goods'); const keep = document.activeElement?.dataset?.k, top = $('shop').scrollTop; box.textContent = ''; $('purse').textContent = `${bag.coins} ${bag.coins === 1 ? 'coin' : 'coins'}`;
+  const again = () => { drawShop(tryOn, sound); tryOn(); }, group = t => { const h = document.createElement('h3'); h.textContent = t; const g = document.createElement('div'); g.className = 'goods'; box.append(h, g); return g; };
+  const card = (g, k, name, sub, color, on, label, can, act, look) => { const c = document.createElement('div'); c.className = 'good' + (on ? ' on' : ''); const s = document.createElement(look ? 'button' : 'span'); s.className = 'swatch'; if (color) s.style.background = color; if (look) { s.setAttribute('aria-label', `Try on ${name}`); s.dataset.k = 't' + k; s.onclick = () => { look(); again(); }; } const t = document.createElement('div'); const b = document.createElement('b'); b.textContent = name; const m = document.createElement('small'); m.textContent = sub; t.append(b, m); const u = document.createElement('button'); u.textContent = label; u.disabled = !can; u.dataset.k = k; u.onclick = () => { act(); again(); }; c.append(s, t, u); g.append(c); };
+  const looks = (title, list, own, now, i, hex) => { const g = group(title); list.forEach(([name, cost], n) => { const has = bag[own].includes(n), on = bag[now] === n, tried = trial && trial[i] === n; card(g, own + n, name, on ? 'You wear this' : tried ? 'Trying it on' : has ? 'Yours' : 'Tap the color to try it on', hex(n), on, on ? 'On' : has ? 'Wear' : `${cost} coins`, !on && (has || bag.coins >= cost), () => { if (!has) { if (bag.coins < cost) return; bag.coins -= cost; bag[own].push(n); sound('power'); } else sound('lantern'); bag[now] = n; trial = null; save(); }, () => { trial = [bag.skin, bag.cape]; trial[i] = n; }); }); };
+  looks('Worm colors', SKINS, 'skins', 'skin', 0, n => ['#c08a58', '#2f4a8c', '#e4605a', '#7fd8b0', '#e8f4ff', '#f2b632', 'radial-gradient(#ffb347, #ff4e14 38%, #1c1518 72%)'][n]); looks('Cloaks', CAPES, 'capes', 'cape', 1, n => '#' + CAPES[n][2].toString(16).padStart(6, '0'));
+  { const g = group('Worm powers'); POWS.forEach(([id, name, what, cost], i) => { const has = bag.pows.includes(id); card(g, id, name, has ? `${what}. Press ${i + 1}` : what, null, has, has ? 'Yours' : `${cost} coins`, !has && bag.coins >= cost, () => { if (has || bag.coins < cost) return; bag.coins -= cost; bag.pows.push(id); sound('power'); save(); }); }); }
+  const g = group('Upgrades'); for (const [id, name, what, cost] of UPS) { const l = lvl(id), next = cost[l]; card(g, id, name, `${what}. Level ${l} of ${cost.length}`, null, next === undefined, next === undefined ? 'Full' : `${next} coins`, next !== undefined && bag.coins >= next, () => { if (bag.coins < next) return; bag.coins -= next; bag.ups[id] = l + 1; sound('power'); save(); }); }
+  $('shop').scrollTop = top; if (keep) (box.querySelector(`[data-k="${keep}"]:not(:disabled)`) || $('shopback')).focus({ preventScroll: true });
+}

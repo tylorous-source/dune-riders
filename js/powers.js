@@ -1,0 +1,25 @@
+// Worm powers: fire blast, sand quake and cyclone. A cast from another player only shows here;
+// that player's own page works out what it hits.
+import * as THREE from 'three';
+import { scene, terrain, LANDS, land } from './world.js';
+import { angDiff, clamp } from './geo.js';
+import { sfx } from './audio.js';
+import * as FX from './fx.js';
+export const COOL = { fire: 11, quake: 15, cyclone: 18 }, casts = [];
+const FLAME = [0xfff0a0, 0xffc040, 0xff7a1e, 0xe03c10], RANGE = 36, rand = (a, b) => a + Math.random() * (b - a);
+// Cyclones: one mesh draws every turning band
+const BANDS = 9, MANY = 4, bandM = new THREE.InstancedMesh(new THREE.TorusGeometry(1, .16, 4, 11, 5.2).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xe9c79c, transparent: true, opacity: .72, emissive: 0x6a4a30 }), BANDS * MANY), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(); bandM.frustumCulled = false; bandM.count = 0; scene.add(bandM);
+// w: the worm it comes from. dir: where it is aimed
+// on: targets to use instead of the page's own, for a boss that breathes fire
+export function cast(kind, w, dir, mine, on) { const c = { kind, w, dir, mine, on, t: 0, tick: 0, r: 2, hit: new Set(), x: w.p.x, z: w.p.z }; if (kind === 'cyclone') { c.x += Math.sin(dir) * 10; c.z += Math.cos(dir) * 10; } casts.push(c); sfx({ fire: 'flame', quake: 'quake', cyclone: 'cyclone' }[kind]); if (kind === 'quake') { const y = terrain(c.x, c.z); FX.dust(c.x, y, c.z, 40); FX.ring(c.x, y + 1, c.z, 46, 40, 0, w); } }
+// targets: worms this page may hurt. hurt(worm, damage, part, point, how)
+export function stepPowers(dt, targets, hurt, stun) {
+  for (let n = casts.length; n--;) { const c = casts[n], w = c.w; c.t += dt; c.tick -= dt;
+    if (c.kind === 'fire') { const y = w.p.y + w.r * .3, aim = w.yaw + clamp(angDiff(w.yaw, c.dir), -.8, .8); for (let i = 0; i < 6; i++) { const a = aim + rand(-.26, .26), v = rand(34, 52); FX.puff(w.p.x + Math.sin(w.yaw) * w.r * 1.6, y, w.p.z + Math.cos(w.yaw) * w.r * 1.6, Math.sin(a) * v, rand(-1, 7), Math.cos(a) * v, rand(.6, 1.7), rand(.35, .7), FLAME[Math.floor(Math.random() * 4)], 2); }
+      if (c.mine && c.tick <= 0) { c.tick = .3; for (const f of c.on || targets) { if (f.dead) continue; let best = null, bd = RANGE; for (let i = -1; i < f.seg.length; i++) { const s = i < 0 ? f.p : f.seg[i], dx = s.x - w.p.x, dz = s.z - w.p.z, d = Math.hypot(dx, dz); if (s.y > terrain(s.x, s.z) - 1.5 && d < bd && Math.abs(angDiff(aim, Math.atan2(dx, dz))) < .34 + 3 / Math.max(3, d)) { bd = f.weak?.get(i) > 0 ? d - 30 : d; best = i; } } if (best !== null) hurt(f, 17, best, best < 0 ? f.p : f.seg[best], c.on ? 'foe' : 'burn'); } } if (c.t > 1.35) casts.splice(n, 1); }
+    else if (c.kind === 'quake') { c.r += 40 * dt; for (let i = 0; i < 4; i++) { const a = rand(0, 6.28), x = c.x + Math.sin(a) * c.r, z = c.z + Math.cos(a) * c.r; FX.puff(x, terrain(x, z) + .3, z, 0, rand(6, 13), 0, rand(.4, .9), .8, LANDS[land].dust[i % 3], 16); }
+      if (c.mine) for (const f of targets) { if (f.dead || c.hit.has(f)) continue; const i = f.seg.findIndex(s => Math.abs(Math.hypot(s.x - c.x, s.z - c.z) - c.r) < 2.5); if (i < 0) continue; c.hit.add(f); let at = i; if (f.weak) for (const [k, h] of f.weak) if (h > 0) { at = k; break; } hurt(f, 55, at, f.seg[at] || f.p, 'slam'); stun(f); } if (c.r > 46) casts.splice(n, 1); }
+    else { c.x += Math.sin(c.dir) * 15 * dt; c.z += Math.cos(c.dir) * 15 * dt; const y = terrain(c.x, c.z); if (Math.random() < .7) { const a = rand(0, 6.28); FX.puff(c.x + Math.sin(a) * 5, y + .5, c.z + Math.cos(a) * 5, Math.cos(a) * 14, rand(6, 14), -Math.sin(a) * 14, rand(.25, .6), .9, LANDS[land].dust[Math.floor(Math.random() * 3)], 3); }
+      if (c.mine) { const bite = c.tick <= 0; if (bite) c.tick = .45; for (const f of targets) { if (f.dead) continue; const d = Math.hypot(f.p.x - c.x, f.p.z - c.z); if (d < 20 && d > 2 && !f.mate && !f.weak) { f.p.x += (c.x - f.p.x) / d * 7 * dt; f.p.z += (c.z - f.p.z) / d * 7 * dt; } if (bite) { let best = -2, bd = 8; for (let i = -1; i < f.seg.length; i++) { const s = i < 0 ? f.p : f.seg[i], q = Math.hypot(s.x - c.x, s.z - c.z) - (f.weak?.get(i) > 0 ? 4 : 0); if (q < bd) { bd = q; best = i; } } if (best > -2) hurt(f, 15, best, best < 0 ? f.p : f.seg[best], 'burn'); } } } if (c.t > 4.5) casts.splice(n, 1); } }
+}
+export function drawPowers(t) { let k = 0; for (const c of casts) if (c.kind === 'cyclone' && k <= BANDS * (MANY - 1)) { const y = terrain(c.x, c.z), grow = Math.min(1, c.t * 2, (4.6 - c.t) * 2); for (let i = 0; i < BANDS; i++) { const r = (1.4 + i * .75) * grow; Q.setFromEuler(E.set(Math.sin(t * 3 + i) * .13, -t * (11 - i * .7) + i * 1.3, Math.cos(t * 2.6 + i) * .13)); bandM.setMatrixAt(k++, M.compose(P.set(c.x + Math.sin(t * 2.4 + i * .5) * i * .16, y + .6 + i * 1.75 * grow, c.z + Math.cos(t * 2.1 + i * .5) * i * .16), Q, S.set(r, r * .9 + 1, r))); } } bandM.count = k; if (k) bandM.instanceMatrix.needsUpdate = true; }
