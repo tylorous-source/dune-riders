@@ -2,7 +2,7 @@
 // up over dunes, down under the sand and through the air.
 import * as THREE from 'three';
 import { bake, box, cyl, cone, sph, ico, tor, lathe, clamp, lerp, angDiff, solidMat, glowMat } from './geo.js';
-import { scene, terrain, duneAt, rocks, R, LANDS, land } from './world.js';
+import { scene, terrain, duneAt, rocks, R, LANDS, land, edgeSlope } from './world.js';
 import { dust, burst, haze } from './fx.js';
 import { look } from './trails.js';
 import { sfx } from './audio.js';
@@ -82,7 +82,9 @@ export class Worm {
     this.roll += (turn - this.roll) * Math.min(1, dt * 6); this.yaw += turn * rate * dt; this.sp += (speed - this.sp) * Math.min(1, dt * 3.2); const p = this.p, was = p.y - terrain(p.x, p.z);
     const f = this.mode === 'air' ? Math.max(.85, Math.cos(this.pitch || 0)) : 1; const way = this.way = LANDS[land].slip && this.mode === 'ground' ? (this.way ?? this.yaw) + angDiff(this.way ?? this.yaw, this.yaw) * (1 - Math.exp(-2.6 * dt)) : this.yaw; // on ice she slides wide in a turn
     p.x += Math.sin(way) * this.sp * f * dt; p.z += Math.cos(way) * this.sp * f * dt;
-    const d = Math.hypot(p.x, p.z); if (d > R - 3) { p.x *= (R - 3) / d; p.z *= (R - 3) / d; }
+    // Climbing the edge: the steeper it gets the less she gains, and near the top the sand carries her back down
+    let d = Math.hypot(p.x, p.z); const tilt = edgeSlope(d); if (tilt > 0) { const out = (Math.sin(way) * p.x + Math.cos(way) * p.z) / d * this.sp * f * dt, back = (this.mode === 'air' ? 0 : Math.max(0, out) * Math.min(1, tilt / 1.35) + dt * 9 * Math.max(0, tilt - .55)); p.x -= p.x / d * back; p.z -= p.z / d * back; d -= back; if (back > dt * 2 && this.mode === 'ground' && Math.random() < dt * 14) dust(p.x, terrain(p.x, p.z), p.z, 3); }
+    const end = land === 3 ? R - 2 : R + 9; if (d > end) { p.x *= end / d; p.z *= end / d; }
     if (this.mode !== 'under') for (const [x, z, r] of rocks) { const dx = p.x - x, dz = p.z - z, q = Math.hypot(dx, dz), m = r + this.r * .8; if (q < m && p.y < terrain(x, z) + r * 2) { p.x = x + dx / q * m; p.z = z + dz / q * m; this.bump = true; } }
     const g = terrain(p.x, p.z), dune = duneAt(p.x, p.z), rest = g - (this.pierce ? dune : 0) + this.r * .55, deep = g - this.r * 2.3; this.event = null;
     if (this.mode === 'air') { this.vy -= 26 * dt; p.y += this.vy * dt; if (p.y <= rest && this.vy < 0) { this.event = 'land'; this.mode = under ? 'under' : 'ground'; } }

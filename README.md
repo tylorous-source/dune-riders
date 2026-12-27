@@ -24,7 +24,9 @@ The game is in English and Traditional Chinese (繁體中文). The button at the
 
 ## Riding alone and online
 
-Riding alone works in full. Coins and progress are saved in your browser.
+Riding alone works in full. Your name, coins and progress are saved in your browser.
+
+Type a name of up to 12 characters on the home page, or leave it empty and the game makes one up. Other players see it, so don't use your real name.
 
 There are two ways to play with other people:
 

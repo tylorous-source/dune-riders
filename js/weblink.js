@@ -1,7 +1,7 @@
 // Online play on the public website, where the Claude page's own rooms don't exist.
 // One player's browser is the hub and passes everyone's updates along, so players only ever connect to the hub.
 // The free PeerJS service introduces the browsers to each other. Everything that arrives is treated as untrusted.
-const ROOM = 'pearl-rider-v1-', LONG = 6000, KEYS = ['g', 'host', 'term', 'k', 'ev', 'h', 'seats', 'w'], ID = /^[a-z0-9]{10}$/;
+const ROOM = 'pearl-rider-v1-', LONG = 6000, KEYS = ['g', 'n', 'host', 'term', 'k', 'ev', 'h', 'seats', 'w'], ID = /^[a-z0-9]{10}$/;
 export const WEB_MAX = 6; // people in one place: one browser has to feed them all
 const newId = () => { const a = crypto.getRandomValues(new Uint8Array(10)); return [...a].map(v => (v % 36).toString(36)).join(''); };
 let script; const load = () => script ||= new Promise((ok, no) => { if (window.Peer) return ok(); const s = document.createElement('script'); s.src = new URL('../vendor/peerjs.min.js', import.meta.url).href; s.onload = ok; s.onerror = () => { script = null; no(new Error('offline')); }; document.head.append(s); });

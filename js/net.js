@@ -9,7 +9,7 @@ import { Worm } from './worm.js';
 import { heroRig, POSE } from './rig.js';
 import { Scarf } from './fx.js';
 import { clamp, lerp } from './geo.js';
-import { SKINS, CAPES } from './shop.js';
+import { SKINS, CAPES, bag, tidy } from './shop.js';
 import { lang, NAMES } from './lang.js';
 import { webLink, WEB_MAX } from './weblink.js';
 import { SIZE, TILT, EU, STAND, LEAN, sway, stance, newBody, newSaddle, sling, newReins, pullReins, swing, place } from './stance.js';
@@ -22,9 +22,11 @@ export const net = { on: false, host: false, code: '', me: '', hostId: '', mates
 // On the public website there are no Claude rooms, so browsers are linked another way
 const TABS = location.hostname === 'localhost' && /^#(dev|tabs)$/.test(location.hash);
 export const onWeb = () => !window.claude && !/claude/.test(location.hostname) && !TABS;
-// Names are made by the game from each player's number, so nobody can type one
+// A player's typed name if they have one, otherwise one the game makes up from their number
 const N1 = ['Amber', 'Brisk', 'Copper', 'Dusty', 'Early', 'Fern', 'Golden', 'Humble', 'Indigo', 'Jolly', 'Kind', 'Lucky', 'Misty', 'Noble', 'Opal', 'Plucky', 'Quiet', 'Rusty', 'Silver', 'Tidy', 'Velvet', 'Windy', 'Zesty', 'Sunny'], N2 = ['Heron', 'Otter', 'Lantern', 'Pebble', 'Falcon', 'Compass', 'Badger', 'Kettle', 'Sparrow', 'Anchor', 'Thimble', 'Comet', 'Gecko', 'Drifter', 'Button', 'Marlin', 'Acorn', 'Whistle', 'Beetle', 'Harbor', 'Pepper', 'Raven', 'Puffin', 'Clover'];
-export const nameOf = id => { let h = 7; for (const c of String(id).slice(0, 80)) h = (h * 31 + c.charCodeAt(0)) >>> 0; const a = h % 24, b = (h >>> 8) % 24; return lang === 'zh' ? NAMES[0][a] + NAMES[1][b] : `${N1[a]} ${N2[b]}`; };
+const typed = new Map(); // id: [as it arrived, cleaned]
+const hear = p => { if (typed.get(p.id)?.[0] !== p.d.n) typed.set(p.id, [p.d.n, tidy(p.d.n)]); };
+export const nameOf = id => { const own = typed.get(id)?.[1]; if (own) return own; let h = 7; for (const c of String(id).slice(0, 80)) h = (h * 31 + c.charCodeAt(0)) >>> 0; const a = h % 24, b = (h >>> 8) % 24; return lang === 'zh' ? NAMES[0][a] + NAMES[1][b] : `${N1[a]} ${N2[b]}`; };
 
 /* ---------- the connection ---------- */
 async function roomLink(name) { const base = await Promise.race([window.claude?.use?.('room') ?? null, new Promise(r => setTimeout(() => r(null), 12000))]); if (!base) throw new Error('offline'); const r = await base.join(name); return { peers: () => r.peers().filter(p => p.kind === 'viewer').map(p => ({ id: p.peer, me: p.sameTab, d: p.presence })), set: d => r.presence(d).catch(() => { }), leave: () => r.leave().catch(() => { }) }; }
@@ -34,11 +36,11 @@ const link = name => TABS ? tabLink(name) : onWeb() ? webLink(name.replace(/^pea
 const aloneLink = () => { let d = {}; return { peers: () => [{ id: 'you', me: true, d }], set: p => { d = { ...d, ...p }; }, leave() { } }; };
 export const openSearch = async () => link('pearl.search');
 export const pitMax = () => onWeb() ? WEB_MAX : 8;
-export async function connect(code, host, pit = false, alone = false) { net.max = pit ? pitMax() : MAX; const t = alone ? aloneLink() : await link('pearl-' + code.toLowerCase()); net.heard.clear(); Object.assign(net, { t, pit, on: true, host, code, ev: [], seq: 0, snap: null, live: false, seats: [], tick: 0, lost: 0, hostId: '', term: 0 }); born.length = 0; t.set({ g: GAME, host, ev: [], k: ++net.beat }); }
+export async function connect(code, host, pit = false, alone = false) { net.max = pit ? pitMax() : MAX; const t = alone ? aloneLink() : await link('pearl-' + code.toLowerCase()); net.heard.clear(); typed.clear(); Object.assign(net, { t, pit, on: true, host, code, ev: [], seq: 0, snap: null, live: false, seats: [], tick: 0, lost: 0, hostId: '', term: 0 }); born.length = 0; t.set({ g: GAME, host, ev: [], k: ++net.beat }); }
 export function disconnect() { for (const m of net.mates.values()) m.free(); net.mates.clear(); net.t?.leave(); Object.assign(net, { on: false, host: false, t: null, live: false, snap: null, seats: [], pit: false }); }
 const born = []; let clock = 0;
 // Who is really here: a page that is still running keeps counting
-export function around() { const all = net.t.peers().filter(p => p.d?.g === GAME && typeof p.id === 'string'); for (const p of all) { const o = net.heard.get(p.id); if (!o) net.heard.set(p.id, { k: p.d.k, t: clock, n: 0 }); else if (o.k !== p.d.k) { o.k = p.d.k; o.t = clock; o.n++; } } return all; }
+export function around() { const all = net.t.peers().filter(p => p.d?.g === GAME && typeof p.id === 'string'); for (const p of all) { hear(p); const o = net.heard.get(p.id); if (!o) net.heard.set(p.id, { k: p.d.k, t: clock, n: 0 }); else if (o.k !== p.d.k) { o.k = p.d.k; o.t = clock; o.n++; } } return all; }
 const awake = p => p.me || clock - (net.heard.get(p.id)?.t ?? clock) < 4;
 export const steady = p => p.me || net.heard.get(p.id)?.n > 0;
 export const send = (...a) => { if (!net.live) return; net.ev.push([++net.seq, ...a]); born.push(clock); if (net.ev.length > 36) { net.ev.shift(); born.shift(); } };
@@ -66,5 +68,5 @@ export function stepNet(dt, game) {
     const ev = Array.isArray(p.d.ev) ? p.d.ev : []; if (m.last < 0) m.last = ev.reduce((a, e) => Math.max(a, num(e?.[0])), 0); for (const e of ev.slice(0, 40)) if (Array.isArray(e) && num(e[0]) > m.last) { m.last = num(e[0]); if (Object.hasOwn(game.events, e[1])) game.events[e[1]](m, ...e.slice(2)); } }
   for (const [id, m] of net.mates) if (!net.seats.includes(id) || !all.some(p => p.id === id)) { m.gone = (m.gone || 0) + dt; if (m.gone > 3) { m.free(); net.mates.delete(id); game.left(m); } } else m.gone = 0;
   for (const m of net.mates.values()) m.step(dt); if (!net.host && net.snap && net.snap !== net.seen) { net.seen = net.snap; game.apply(net.snap); }
-  if ((net.tick += dt) > (onWeb() ? .1 : EVERY)) { net.tick = 0; while (born.length && clock - born[0] > 2.5) { born.shift(); net.ev.shift(); } const d = { host: net.host, term: net.term, ev: net.ev, h: net.live ? pack(game.mine()) : null, k: ++net.beat % 1e6 }; if (net.host) { d.seats = net.seats; d.w = game.world(); } net.t.set(d); }
+  if ((net.tick += dt) > (onWeb() ? .1 : EVERY)) { net.tick = 0; while (born.length && clock - born[0] > 2.5) { born.shift(); net.ev.shift(); } const d = { n: bag.name, host: net.host, term: net.term, ev: net.ev, h: net.live ? pack(game.mine()) : null, k: ++net.beat % 1e6 }; if (net.host) { d.seats = net.seats; d.w = game.world(); } net.t.set(d); }
 }

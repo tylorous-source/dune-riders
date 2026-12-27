@@ -1,6 +1,6 @@
 // Three lands and an arena, each a round, open stretch of dried seabed. Only one is built at a time.
 import * as THREE from 'three';
-import { bake, box, cyl, cone, sph, ico, tor, rnd, reseed, clamp, lerp, smooth, solidMat, glowMat } from './geo.js';
+import { bake, box, cyl, cone, sph, ico, tor, rnd, reseed, clamp, lerp, smooth, angDiff, solidMat, glowMat } from './geo.js';
 import { groundLook, look } from './trails.js';
 export const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xffe3c2, 70, 230);
 export const R = 120; // how far the flats reach
@@ -20,10 +20,13 @@ export const VOLCANO = { x: -58, z: -52, r: 37, h: 24 }, rivers = []; // each ri
 export function lavaAt(x, z) { if (!L().lava) return false; if (Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 7.5) return true; return riverGap(x, z) < 0; }
 function riverGap(x, z) { let g = 99; for (const [P, w] of rivers) for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, k = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); g = Math.min(g, Math.hypot(x - ax - dx * k, z - az - dz * k) - w); } return g; }
 function rolling(x, z) { return L().waves * (2.6 * Math.sin(x * .035 + z * .021) + 1.9 * Math.sin(z * .052 - x * .018) + .9 * Math.sin(x * .09) * Math.sin(z * .083)); }
-function rim(x, z, d) { const a = Math.atan2(x, z); if (land === 1) return smooth(R - 3, R + 7, d) * (17 + 6 * Math.sign(Math.sin(a * 17)) + 4 * Math.sin(a * 5)); // a wall of ice
-  if (land === 2) return smooth(R - 4, R + 26, d) * (17 + 15 * Math.abs(Math.sin(a * 9 + Math.sin(a * 4)))); if (land === 3) return smooth(R - 2, R + 34, d) * 19; return smooth(R - 4, R + 34, d) * (12 + 3.5 * Math.sin(a * 11)); }
+// The edge of a land: the ground tilts up, gently at first and then steeper and steeper, until no worm can climb it
+const foot = () => land === 3 ? R - 26 : R - 18, RISE = 22, RUN = 30, BEND = 2.6;
+export const edgeSlope = d => { const x = Math.min(RUN, d - foot()); return x > 0 ? RISE * BEND / RUN * (x / RUN) ** (BEND - 1) : 0; };
+function rim(x, z, d) { const a = Math.atan2(x, z), o = d - foot(), up = RISE * (Math.min(o, RUN) / RUN) ** BEND + (o > RUN ? RISE * BEND / RUN * 6 * (1 - Math.exp((RUN - o) / 6)) : 0), far = smooth(RUN - 6, RUN + 16, o); // past the climb: the crest
+  return up + far * (land === 1 ? 7 + 6 * Math.sign(Math.sin(a * 17)) + 4 * Math.sin(a * 5) : land === 2 ? 14 * Math.abs(Math.sin(a * 9 + Math.sin(a * 4))) : land === 3 ? 0 : 3 + 3.5 * Math.sin(a * 11)); }
 function cone1(x, z) { const d = Math.hypot(x - VOLCANO.x, z - VOLCANO.z), V = VOLCANO; return d > V.r ? 0 : d < 9 ? V.h * .72 : V.h * (1 - (d - 9) / (V.r - 9)) ** 1.35 + (V.h * .72 - V.h) * smooth(12, 9, d); }
-export function terrain(x, z) { const d = Math.hypot(x, z); let h = rolling(x, z) + (d > R - 5 ? rim(x, z, d) : 0) + duneAt(x, z); if (L().lava) { h += cone1(x, z); h -= 1.5 * smooth(2.5, -1, riverGap(x, z)) * (d > R ? 0 : 1); } return h; }
+export function terrain(x, z) { const d = Math.hypot(x, z); let h = rolling(x, z) + (d > foot() ? rim(x, z, d) : 0) + duneAt(x, z); if (L().lava) { h += cone1(x, z); h -= 1.5 * smooth(2.5, -1, riverGap(x, z)); } return h; }
 export const groundAt = (x, z) => ({ y: terrain(x, z) });
 /* sky and light */
 const skyU = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(.5, .4, -.6).normalize() }, t: { value: 0 }, night: { value: 0 }, aur: { value: 0 } };
@@ -94,7 +97,8 @@ const PLAN = [
   () => { free(-28, 80, 17) && wreck(-28, 80, 1.9, 1.15); free(62, -62, 15) && ruin(62, -62, 12, [0xb98f72, 0xe9cfa8], 0x7ff5ea); free(-52, -68, 14) && ribs(-52, -68, .6, 9); free(86, -10, 12) && ribs(86, -10, -.3, 8); around(6, 90, 36, 112, [3, 6], (x, z, s, k) => tower(x, z, s, CR[k % 5])); litter(90, (x, z, i) => i % 4 === 0 ? stone(x, z, [0xb06b62, 0xd98d72]) : coral(x, z, rnd(1, 2.6), CR[i % 5])); },
   () => { for (const [x, z, yaw, s] of [[34, 52, .5, 15], [-62, -34, 1.9, 17], [70, -44, -.7, 14]]) { spots.push([x, z, s + 3]); iceArch(x, z, yaw, s); }
     around(15, 260, 34, 114, [4, 9], (x, z, s, k) => crystal(x, z, s, [0x8fe8ff, 0xc8a8ff, 0x7ff0d8, 0xffb0e8][k % 4])); litter(34, (x, z) => iceCrack(x, z)); litter(46, (x, z) => { for (let k = 0; k < 4; k++) { const h = rnd(1, 3.6); put(x, z, cone(rnd(.2, .55), h, 5), [0x5fa8e0, 0xffffff], [x + rnd(-1.2, 1.2), terrain(x, z) + h / 2 - .2, z + rnd(-1.2, 1.2)], [rnd(-.5, .5), 0, rnd(-.5, .5)]); } }); },
-  () => { const V = VOLCANO; spots.push([V.x, V.z, V.r]); for (const [a, bend, w] of [[.62, .5, 3.6], [1.75, -.55, 3.2], [-.35, .3, 2.8]]) { const P = []; let x = V.x + Math.sin(a) * (V.r - 9), z = V.z + Math.cos(a) * (V.r - 9), q = a; while (Math.hypot(x, z) < R + 6 && P.length < 60) { P.push([x, z]); q += bend * .09 + Math.sin(P.length * .55) * .13; x += Math.sin(q) * 6; z += Math.cos(q) * 6; } P.push([x, z]); rivers.push([P, w]); }
+  () => { const V = VOLCANO; spots.push([V.x, V.z, V.r]); for (const [a, bend, w] of [[.62, .5, 3.6], [1.75, -.55, 3.2], [-.35, .3, 2.8]]) { const P = []; let x = V.x + Math.sin(a) * (V.r - 9), z = V.z + Math.cos(a) * (V.r - 9), q = a; while (Math.hypot(x, z) < R + 30 && P.length < 60) { P.push([x, z]); q += bend * .09 + Math.sin(P.length * .55) * .13; if (Math.hypot(x, z) > R - 12) q += angDiff(q, Math.atan2(x, z)) * .5; // straight up and over the edge
+      x += Math.sin(q) * 6; z += Math.cos(q) * 6; } P.push([x, z]); rivers.push([P, w]); }
     for (const [P, w] of rivers) for (let i = 1; i < P.length; i++) spots.push([P[i][0], P[i][1], w]); lavaMesh();
     for (let i = 0; i < 9; i++) { const y = V.h + 5 + i * 7; put(V.x, V.z, ico(4 + i * 1.7, 1), [0x2a1c20, 0x55393a], [V.x + i * i * .5 + rnd(-2, 2), y, V.z + i * 1.4], [rnd(3), rnd(3), 0]); } // smoke
     for (const [x, z, yaw] of [[46, 34, .9], [22, -78, -.4]]) if (riverGap(x, z) > 12) { spots.push([x, z, 13]); gate(x, z, yaw); }
