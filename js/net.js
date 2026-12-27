@@ -10,6 +10,7 @@ import { heroRig, POSE } from './rig.js';
 import { Scarf } from './fx.js';
 import { clamp, lerp } from './geo.js';
 import { SKINS, CAPES } from './shop.js';
+import { lang, NAMES } from './lang.js';
 import { webLink, WEB_MAX } from './weblink.js';
 import { SIZE, TILT, EU, STAND, LEAN, sway, stance, newBody, newSaddle, sling, newReins, pullReins, swing, place } from './stance.js';
 export const MAX = 4; const SEATS = ['tansy', 'azure', 'jade', 'plum', 'rose', 'teal', 'ochre', 'slate'], CLOAKS = [0xd9482f, 0xf2c14e, 0xe8743b, 0x7fe0d8, 0x2f6fb0, 0xf7efe0, 0x3f9c6a, 0xd9482f];
@@ -23,7 +24,7 @@ const TABS = location.hostname === 'localhost' && /^#(dev|tabs)$/.test(location.
 export const onWeb = () => !window.claude && !/claude/.test(location.hostname) && !TABS;
 // Names are made by the game from each player's number, so nobody can type one
 const N1 = ['Amber', 'Brisk', 'Copper', 'Dusty', 'Early', 'Fern', 'Golden', 'Humble', 'Indigo', 'Jolly', 'Kind', 'Lucky', 'Misty', 'Noble', 'Opal', 'Plucky', 'Quiet', 'Rusty', 'Silver', 'Tidy', 'Velvet', 'Windy', 'Zesty', 'Sunny'], N2 = ['Heron', 'Otter', 'Lantern', 'Pebble', 'Falcon', 'Compass', 'Badger', 'Kettle', 'Sparrow', 'Anchor', 'Thimble', 'Comet', 'Gecko', 'Drifter', 'Button', 'Marlin', 'Acorn', 'Whistle', 'Beetle', 'Harbor', 'Pepper', 'Raven', 'Puffin', 'Clover'];
-export const nameOf = id => { let h = 7; for (const c of String(id).slice(0, 80)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `${N1[h % 24]} ${N2[(h >>> 8) % 24]}`; };
+export const nameOf = id => { let h = 7; for (const c of String(id).slice(0, 80)) h = (h * 31 + c.charCodeAt(0)) >>> 0; const a = h % 24, b = (h >>> 8) % 24; return lang === 'zh' ? NAMES[0][a] + NAMES[1][b] : `${N1[a]} ${N2[b]}`; };
 
 /* ---------- the connection ---------- */
 async function roomLink(name) { const base = await Promise.race([window.claude?.use?.('room') ?? null, new Promise(r => setTimeout(() => r(null), 12000))]); if (!base) throw new Error('offline'); const r = await base.join(name); return { peers: () => r.peers().filter(p => p.kind === 'viewer').map(p => ({ id: p.peer, me: p.sameTab, d: p.presence })), set: d => r.presence(d).catch(() => { }), leave: () => r.leave().catch(() => { }) }; }

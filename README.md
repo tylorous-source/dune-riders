@@ -8,6 +8,8 @@ A 3D game for the browser, made with [three.js](https://threejs.org). Ride Skarn
 
 It opens in any modern browser on a computer, phone or tablet. There is nothing to install and no sign-in.
 
+The game is in English and Traditional Chinese (繁體中文). The button at the top right of the home page switches between them.
+
 ## Controls
 
 | Key | What it does |
@@ -40,6 +42,7 @@ On the website, players' browsers connect to each other with the help of the fre
 - `js/powers.js`, `js/shop.js`: worm powers and the shop
 - `js/net.js`, `js/weblink.js`: online play
 - `js/trails.js`: tracks and trails in the sand
+- `js/lang.js`: the Traditional Chinese text
 - `js/fx.js`, `js/audio.js`, `js/geo.js`: effects, sound and shape helpers
 - `vendor/`: three.js and PeerJS, both under the MIT license, with their license files
 

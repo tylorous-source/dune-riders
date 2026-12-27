@@ -6,10 +6,10 @@ export const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xffe3c2, 70, 
 export const R = 120; // how far the flats reach
 // sand: base, light, slopes, hollows. waves: how bumpy the ground is. haze: where the fog starts and ends
 export const LANDS = [
-  { name: 'The Pearl Flats', sand: [0xe9bf86, 0xf8deaf, 0xc67f4c, 0xcfa268], waves: .65, dunes: 3, haze: [38, 215], dust: [0xf6d9a8, 0xe9bf86, 0xd9a064], rip: 1, blow: 1 },
-  { name: 'The Glass Salt', sand: [0x86c4e0, 0xd8f2ff, 0xb8d4f4, 0x4a86bc], waves: .16, dunes: 0, haze: [60, 215], slip: true, dust: [0xffffff, 0xc4ecff, 0x9fd0f4], rip: 0, blow: .7, dig: .55 }, // a frozen lake
-  { name: 'The Ember Reach', sand: [0x7c656a, 0x9c8286, 0x54434a, 0x64505a], waves: .5, dunes: 0, haze: [50, 190], lava: true, dust: [0x8a7478, 0x5b484e, 0xff8a3c], rip: .6, blow: .3 }, // a volcano and rivers of fire
-  { name: 'The Great Ring', sand: [0xdca862, 0xf3cf8e, 0xb36a38, 0xbd8c52], waves: .55, dunes: 2, haze: [40, 225], dust: [0xf8d79c, 0xe8b878, 0xcf9152], rip: 1, blow: 1 }]; // the arena for everyone
+  { name: 'The Pearl Flats', sand: [0xe9bf86, 0xf8deaf, 0xc67f4c, 0xcfa268], waves: .22, dunes: 3, haze: [38, 215], dust: [0xf6d9a8, 0xe9bf86, 0xd9a064], rip: 1, blow: 1 },
+  { name: 'The Glass Salt', sand: [0x86c4e0, 0xd8f2ff, 0xb8d4f4, 0x4a86bc], waves: .09, dunes: 0, haze: [60, 215], slip: true, dust: [0xffffff, 0xc4ecff, 0x9fd0f4], rip: 0, blow: .7, dig: .55 }, // a frozen lake
+  { name: 'The Ember Reach', sand: [0x7c656a, 0x9c8286, 0x54434a, 0x64505a], waves: .18, dunes: 0, haze: [50, 190], lava: true, dust: [0x8a7478, 0x5b484e, 0xff8a3c], rip: .6, blow: .3 }, // a volcano and rivers of fire
+  { name: 'The Great Ring', sand: [0xdca862, 0xf3cf8e, 0xb36a38, 0xbd8c52], waves: .16, dunes: 2, haze: [40, 225], dust: [0xf8d79c, 0xe8b878, 0xcf9152], rip: 1, blow: 1 }]; // the arena for everyone
 export let land = 0; const L = () => LANDS[land], ground = new THREE.Group(), cT = new THREE.Color();
 export const weather = { storm: 0 }; // 0 is clear, 1 is the thick of a sandstorm
 // Dunes: long ridges with one gentle side and one steep side. A surging worm drills straight through them.
@@ -21,7 +21,7 @@ export function lavaAt(x, z) { if (!L().lava) return false; if (Math.hypot(x - V
 function riverGap(x, z) { let g = 99; for (const [P, w] of rivers) for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, k = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); g = Math.min(g, Math.hypot(x - ax - dx * k, z - az - dz * k) - w); } return g; }
 function rolling(x, z) { return L().waves * (2.6 * Math.sin(x * .035 + z * .021) + 1.9 * Math.sin(z * .052 - x * .018) + .9 * Math.sin(x * .09) * Math.sin(z * .083)); }
 function rim(x, z, d) { const a = Math.atan2(x, z); if (land === 1) return smooth(R - 3, R + 7, d) * (17 + 6 * Math.sign(Math.sin(a * 17)) + 4 * Math.sin(a * 5)); // a wall of ice
-  if (land === 2) return smooth(R - 4, R + 26, d) * (17 + 15 * Math.abs(Math.sin(a * 9 + Math.sin(a * 4)))); if (land === 3) return smooth(R - 2, R + 34, d) * 19; return smooth(R - 4, R + 34, d) * (22 + 7 * Math.sin(a * 11)); }
+  if (land === 2) return smooth(R - 4, R + 26, d) * (17 + 15 * Math.abs(Math.sin(a * 9 + Math.sin(a * 4)))); if (land === 3) return smooth(R - 2, R + 34, d) * 19; return smooth(R - 4, R + 34, d) * (12 + 3.5 * Math.sin(a * 11)); }
 function cone1(x, z) { const d = Math.hypot(x - VOLCANO.x, z - VOLCANO.z), V = VOLCANO; return d > V.r ? 0 : d < 9 ? V.h * .72 : V.h * (1 - (d - 9) / (V.r - 9)) ** 1.35 + (V.h * .72 - V.h) * smooth(12, 9, d); }
 export function terrain(x, z) { const d = Math.hypot(x, z); let h = rolling(x, z) + (d > R - 5 ? rim(x, z, d) : 0) + duneAt(x, z); if (L().lava) { h += cone1(x, z); h -= 1.5 * smooth(2.5, -1, riverGap(x, z)) * (d > R ? 0 : 1); } return h; }
 export const groundAt = (x, z) => ({ y: terrain(x, z) });
@@ -107,7 +107,7 @@ const PLAN = [
     { const y = terrain(0, 0); spots.push([0, 0, 9]); for (let k = 0; k < 3; k++) put(0, 0, cyl(5.4 - k * 1.2, 5.8 - k * 1.2, 1.1, 10), k % 2 ? T : S, [0, y + .4 + k, 0]); put(0, 0, cyl(1.1, 2.3, 17, 4), S, [0, y + 11, 0], [0, .78, 0]); lit.push([ico(1.9, 0), 0xff8fd8, [0, y + 22, 0]]); put(0, 0, tor(3.1, .28, 6.28, 14), 0xe0ac4a, [0, y + 22, 0], [.4, .5, 0]); rocks.push([0, 0, 5.4]); } // a pearl on a spire
     around(7, 200, 40, 104, [3, 5], (x, z, s, k) => { const y = terrain(x, z) - 1, h = rnd(5, 11), t = rnd(-.25, .25); put(x, z, cyl(1.5, 1.8, h, 9), S, [x, y + h / 2, z], [t, 0, t]); put(x, z, box(4.6, 1, 4.6), T, [x, y + .8, z], [0, rnd(3), 0]); const a = rnd(6.28), fx = x + Math.sin(a) * 5, fz = z + Math.cos(a) * 5; put(fx, fz, cyl(1.4, 1.5, 7, 9), S, [fx, terrain(fx, fz) + .5, fz], [Math.PI / 2, 0, -a]); rocks.push([x, z, 2.4]); }); litter(60, (x, z) => stone(x, z, S)); }];
 export function setLand(i) { if (i === land && ground.children.length) return; land = i; for (const m of ground.children) m.geometry.dispose(); ground.clear(); rocks.length = spots.length = dunes.length = lit.length = 0; zones = {}; reseed(4021 + i * 977); rivers.length = 0; horizon();
-  for (let i = 0, k = 0; i < 400 && k < L().dunes; i++) { const a = rnd(6.28), r = 34 + rnd(72), x = Math.sin(a) * r, z = Math.cos(a) * r, len = rnd(20, 28); if (spots.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + (q[3] || 12))) continue; const yaw = rnd(6.28), w = rnd(13, 17); k++; spots.push([x, z, 15, 20]); dunes.push({ x, z, s: Math.sin(yaw), c: Math.cos(yaw), len, w, h: rnd(8, 12), curl: rnd(.004, .012), reach: (len + 12) ** 2 }); }
+  for (let i = 0, k = 0; i < 400 && k < L().dunes; i++) { const a = rnd(6.28), r = 34 + rnd(72), x = Math.sin(a) * r, z = Math.cos(a) * r, len = rnd(20, 28); if (spots.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + (q[3] || 12))) continue; const yaw = rnd(6.28), w = rnd(13, 17); k++; spots.push([x, z, 15, 20]); dunes.push({ x, z, s: Math.sin(yaw), c: Math.cos(yaw), len, w, h: rnd(4.6, 6.4), curl: rnd(.004, .012), reach: (len + 12) ** 2 }); }
   PLAN[i](); sand(); for (const k in zones) { const m = new THREE.Mesh(bake(zones[k]), solidMat); m.castShadow = m.receiveShadow = true; ground.add(m); } if (lit.length) ground.add(new THREE.Mesh(bake(lit), glowMat)); }
 const iceMat = groundLook(new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x9fd8ff })), sandMat = groundLook(new THREE.MeshLambertMaterial({ vertexColors: true }));
 function sand() {

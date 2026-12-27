@@ -27,5 +27,5 @@ diffuseColor.rgb*=1.-.42*gs.r*g_dig;diffuseColor.rgb=mix(diffuseColor.rgb,g_dust
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {float e=1.2/1024.;vec2 g=vec2(gh(gu+vec2(e,0.))-gh(gu-vec2(e,0.)),gh(gu+vec2(0.,e))-gh(gu-vec2(0.,e)))*2.1*g_dig;
 float ph=4.1*dot(gw.xz,vec2(.86,.5))+1.7*sin(gw.z*.36+gw.x*.11)+.9*sin(gw.x*.55-gw.z*.24);
-g+=vec2(.86,.5)*cos(ph)*.42*g_rip*(1.-smoothstep(22.,75.,gd))*(1.-gs.r)*(.55+.45*sin(gw.x*.07+gw.z*.09));
+g+=vec2(.86,.5)*cos(ph)*.3*g_rip*(1.-smoothstep(22.,75.,gd))*(1.-gs.r)*(.55+.45*sin(gw.x*.07+gw.z*.09));
 normal=normalize(normal+(viewMatrix*vec4(-g.x,0.,-g.y,0.)).xyz);}`); }; return m; }
