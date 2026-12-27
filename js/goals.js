@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 // [what counts, how much, the words, coins]. One easy, one middling and one big goal each day, the same for everybody
 const POOL = [
   [['pearls', 60, 'Eat 60 pearls', 25], ['special', 3, 'Eat 3 ember, shell or gale pearls', 25], ['ride', 300, 'Ride for 5 minutes', 25], ['gold', 15, 'Eat 15 golden pearls', 25]],
-  [['worms', 10, 'Beat 10 worms', 40], ['bite', 12, 'Bite rivals 12 times', 40], ['crash', 5, 'Leap and crash down on 5 worms', 40], ['spear', 40, 'Hit with 40 spears', 40], ['dodge', 5, 'Dodge 5 hits with a barrel roll', 40], ['coil', 3, 'Catch 3 worms in a coil trap', 40]],
+  [['worms', 10, 'Beat 10 worms', 40], ['bite', 12, 'Bite rivals 12 times', 40], ['crash', 5, 'Leap and crash down on 5 worms', 40], ['spear', 40, 'Hit with 40 spears', 40]],
   [['boss', 1, 'Beat a boss', 60], ['arena', 150, 'Earn 150 points in the arena', 60], ['throat', 3, 'Hit a boss in her open throat 3 times', 60], ['score', 1200, 'Score 1200 in one ride', 60]]];
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export function goalsFor(day) { let h = 17; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; return POOL.map((p, i) => { let v = Math.imul(h ^ (i + 1) * 0x9E3779B1, 0x85EBCA6B); v = Math.imul(v ^ v >>> 13, 0xC2B2AE35); return p[((v ^ v >>> 16) >>> 0) % p.length]; }); }

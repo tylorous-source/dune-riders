@@ -20,8 +20,6 @@ The game is in English and Traditional Chinese (繁體中文). The button at the
 | Mouse | Aim the spear |
 | Click | Throw, hold to keep throwing |
 | H | Heal |
-| Q | Barrel roll, to dodge bites |
-| C | Coil trap: wind around a close worm and squeeze |
 
 ## Riding alone and online
 
@@ -42,7 +40,6 @@ On the website, players' browsers connect to each other with the help of the fre
 - `js/game.js`: the main game
 - `js/world.js`: the three lands and their weather
 - `js/worm.js`, `js/rig.js`, `js/stance.js`: the worms and the rider
-- `js/moves.js`: the barrel roll and the coil trap
 - `js/bosses.js`, `js/powers.js`: the bosses' big attacks and fire breath
 - `js/goals.js`, `js/shop.js`: daily goals, best scores and the shop
 - `js/net.js`, `js/weblink.js`: online play

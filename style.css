@@ -58,11 +58,10 @@ nav{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}#pause nav{flex-direction
 #today{position:absolute;right:22px;top:76px;width:300px;padding:12px 16px 14px;background:#1d0f26c8;border-radius:3px 18px 3px 18px}#today h3{margin:0 0 6px;font:800 21px Texturina,serif;color:var(--saf)}#today ol{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}#today li{position:relative;display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-bottom:7px;font-size:16px;line-height:1.25;font-weight:700}#today li small{font-weight:500;opacity:.8;white-space:nowrap}#today li b{color:#ffd45e;white-space:nowrap}#today li i{position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:2px;background:#fdf3df2e;overflow:hidden}#today li i::after{content:"";position:absolute;inset:0;background:var(--aqua);transform-origin:0 0;transform:scaleX(var(--p,0))}#today li.done span{opacity:.65}#today li.done b{color:var(--aqua)}#tnote{display:block;font-size:14px;line-height:1.35;opacity:.9}
 @media(max-width:1020px){#today{position:static;width:min(420px,100%)}}@media(max-height:560px) and (min-width:700px){#today{position:absolute;top:66px;width:248px;padding:8px 12px}#today li{font-size:14px;gap:6px}#today ol{gap:5px;margin-bottom:5px}#tnote{font-size:12.5px}#named small{max-width:180px}}
 
-#moves{margin-top:7px;font-size:16px;font-weight:700;text-shadow:0 1px 4px #1d0f26}#moves span{margin-right:12px}#moves kbd{font:800 14px "Alegreya Sans",sans-serif;padding:1px 7px;border-radius:4px;background:var(--cream);color:var(--ink);text-shadow:none}#moves .ready kbd{background:var(--saf)}#hud:has(~#touch:not([hidden])) #moves{display:none}
-#touch #rollb{right:118px;bottom:238px}#touch #coilb{right:196px;bottom:224px}#touch #coilb.ready{background:var(--saf)}
 #hud:has(#boss:not([hidden])) #cap{bottom:104px}
 section{justify-content:safe center}@media(max-height:560px){section{justify-content:flex-start}}
 @media(pointer:coarse){.keys{display:none!important}}
 @media(max-width:700px){#title{padding-top:74px}#langs{top:14px;right:14px}#hud~#touch #tpause{top:152px}#hud:has(~#touch:not([hidden])) #tip{top:204px}}
-@media(max-height:479px){#hud:has(~#touch:not([hidden])) #board{right:186px;top:8px}#touch #coilb{bottom:212px}#touch #rollb{bottom:230px}#hud:has(~#touch:not([hidden])):has(#boss:not([hidden])) #cap{bottom:84px!important}}
+@media(max-height:479px){#hud:has(~#touch:not([hidden])):has(#boss:not([hidden])) #cap{bottom:84px!important}}
 @media(max-height:560px) and (min-width:700px){#title #lands{max-width:calc(100% - 250px)}}
+@media(max-height:479px){#hud:has(~#touch:not([hidden])) #buff{margin-left:72px}}

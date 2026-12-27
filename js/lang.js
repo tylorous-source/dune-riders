@@ -5,10 +5,6 @@ const ZH = {
   // home page
   'Dune Rider': '沙丘騎士', 'Eat the glow. Grow the worm. Rule the flats.': '吞下光芒，養大沙蟲，稱霸沙原。', 'Loading…': '載入中…', 'This browser can’t show 3D': '這個瀏覽器無法顯示 3D 畫面',
   'Ride': '出發', 'Ride again': '再騎一次', 'Ride to {0}': '前往{0}', 'Get back on': '從倒下處繼續', 'Start over': '重新開始', 'Arena': '競技場', 'Play online': '線上對戰', 'Shop': '商店', 'Shop ({0} coins)': '商店（{0} 金幣）', 'Home page': '回首頁', 'Back': '返回', 'Cancel': '取消',
-  // the two body moves
-  'Roll': '翻滾', 'Coil': '纏繞', 'Barrel roll, to dodge bites': '側身翻滾，躲開咬擊', 'Coil around a close worm and squeeze': '纏住附近的沙蟲並勒緊', 'Dodged!': '閃開了！', 'Get close to a worm, then coil around it.': '先靠近一隻沙蟲，再纏住牠。', 'She is too strong to hold! Wait until she is out of breath.': '牠太強壯了，纏不住！等牠喘不過氣時再試。', 'Skarn is too tired. Let the yellow bar fill up.': '史卡恩太累了，等黃色條補滿吧。',
-  'You hold her throat! Squeeze!': '你勒住牠的喉嚨了！用力勒緊！', 'You caught it! Squeeze!': '抓住牠了！用力勒緊！', 'You broke free!': '你掙脫了！', 'You are trapped! Steer left and right to shake loose!': '你被纏住了！快左右轉動掙脫！', 'It slipped out of your coil.': '牠從你的纏繞中溜走了。', 'Close enough! Tap Coil to wrap around it.': '夠近了！點「纏繞」把牠纏住。', 'Close enough! Press C to coil around it.': '夠近了！按 C 把牠纏住。', 'It wants to bite! Tap Roll to dodge.': '牠想咬你！點「翻滾」閃開。', 'It wants to bite! Press Q to roll out of the way.': '牠想咬你！按 Q 翻滾閃開。',
-  'Dodge 5 hits with a barrel roll': '用翻滾躲開 5 次攻擊', 'Catch 3 worms in a coil trap': '用纏繞抓住 3 隻沙蟲',
   'Arrow keys': '方向鍵', 'Left and Right steer, Up surges': '左右轉彎，上鍵衝刺', 'Mouse': '滑鼠', 'Aim your spear': '瞄準長矛', 'Click': '點一下', 'Throw, hold to keep throwing': '擲出長矛，按住可連續投擲', 'Down arrow': '下方向鍵', 'Hold to dive, let go to leap': '按住潛入沙中，放開躍出', 'Heal. Pearls refill it': '治療，吃珍珠可補充',
   'Your name': '你的名字', 'Made up for you': '由遊戲取名', 'Other players see it, so don’t use your real name.': '其他玩家看得到，請不要用真名。',
   'Choose a land': '選擇地區', '{0} (locked)': '{0}（未解鎖）', 'Beat {0} to open': '打敗{0}即可解鎖', 'Game view': '遊戲畫面', 'Language': '語言',
