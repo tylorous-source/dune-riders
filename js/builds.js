@@ -9,7 +9,7 @@ export const build = () => BUILDS[bag.build];
 export const girth = (n, b) => (2 + (n - 11) * .02) * BUILDS[b].r;
 // Fills every place on the page that offers the choice
 export function drawBuilds(changed) {
-  for (const box of document.querySelectorAll('.builds')) { box.textContent = ''; const l = document.createElement('b'); l.textContent = T('Your worm'); box.append(l);
+  for (const box of document.querySelectorAll('.worms')) { box.textContent = ''; const l = document.createElement('b'); l.textContent = T('Your worm'); box.append(l);
     BUILDS.forEach((B, i) => { const b = document.createElement('button'); b.textContent = T(B.name); b.setAttribute('aria-pressed', i === bag.build); b.onclick = () => { if (bag.build === i) return; bag.build = i; keep(); drawBuilds(changed); box.children[i + 1].focus({ preventScroll: true }); changed(); }; box.append(b); });
     const s = document.createElement('small'); put(s, build().what); box.append(s); }
 }

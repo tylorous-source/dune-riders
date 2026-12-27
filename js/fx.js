@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import { scene, groundAt, LANDS, land } from './world.js';
 import { sfx } from './audio.js';
+import { kick } from './sand.js';
 const N = 640, bits = [], im = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial(), N), M = new THREE.Matrix4(), C = new THREE.Color(), R = (a = 1) => (Math.random() - .5) * 2 * a;
 im.frustumCulled = false; scene.add(im); for (let i = 0; i < N; i++) { bits.push({ l: 0 }); M.makeScale(0, 0, 0); im.setMatrixAt(i, M); im.setColorAt(i, C.set(0xffffff)); }
 let cur = 0;
 export function burst(x, y, z, n, col, { sp = 4, up = 2, s = .08, l = .6, g = 9, spread = .2 } = {}) { for (let i = 0; i < n; i++) { const b = bits[cur]; im.setColorAt(cur, C.set(Array.isArray(col) ? col[i % col.length] : col)); cur = (cur + 1) % N; Object.assign(b, { x: x + R(spread), y: y + R(spread), z: z + R(spread), vx: R(sp), vy: Math.random() * up + R(.6), vz: R(sp), s: s * (.6 + Math.random() * .8), l: l * (.6 + Math.random() * .7), m: l, g }); } im.instanceColor.needsUpdate = true; }
 // One bit with a chosen direction, for flames and streaks
 export function puff(x, y, z, vx, vy, vz, s, l, col, g = 0) { const b = bits[cur]; im.setColorAt(cur, C.set(col)); im.instanceColor.needsUpdate = true; cur = (cur + 1) % N; Object.assign(b, { x, y, z, vx, vy, vz, s, l, m: l, g }); }
-export const dust = (x, y, z, n = 5) => burst(x, y + .1, z, n, LANDS[land].dust, { sp: 3, up: 3, s: .3, l: .9, g: 4 });
+export const dust = (x, y, z, n = 5) => kick(x, y, z, n);
 export const splash = (x, y, z, n = 18) => burst(x, y, z, n, [0x7ff5ea, 0x1fb3bd, 0xf6ffff], { sp: 4, up: 6, s: .12, l: .8 });
 export const sparks = (x, y, z, n = 9) => burst(x, y, z, n, [0xfff0b8, 0xf7b32b], { sp: 6, up: 3, s: .05, l: .3 });
 

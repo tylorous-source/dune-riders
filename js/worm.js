@@ -6,36 +6,59 @@ import { scene, terrain, duneAt, rocks, R, LANDS, land, edgeSlope } from './worl
 import { dust, burst, haze } from './fx.js';
 import { look } from './trails.js';
 import { sfx } from './audio.js';
+import { gfx, erupt, plough, pour, boil } from './sand.js';
 const MAX = 460, STEP = .3, W = 0xffffff, G1 = 0xb8b0b4;
 // One body ring: a heavy barrel under a flared collar of armour, rough with spikes and caked in sand.
 // The plates overlap like roof tiles: each has a raised spine and a point that lifts off the skin at the back.
 function scale(w, l, up) { const g = new THREE.BufferGeometry(), a = [-w, -.05, l * .5], b = [w, -.05, l * .5], c = [-w * 1.12, .03, -l * .18], d = [w * 1.12, .03, -l * .18], e = [0, .03, l * .5], f = [0, up, -l * .15], t = [0, up * .75, -l * .52], u = [0, -.12, -l * .25];
   g.setAttribute('position', new THREE.Float32BufferAttribute([a, e, c, e, f, c, e, b, f, b, d, f, c, f, t, f, d, t, c, t, u, t, d, u].flat(), 3)); return g; }
-const plate = []; for (let i = 0; i < 9; i++) { const a = (i - 4) * .47, x = Math.sin(a), y = Math.cos(a), big = i % 2 ? 1 : .76; plate.push([scale(.3, 1.16, .11 * big), [G1, W], [x * 1.1, y * 1.05, .02], [.16 * y, 0, -a]]); plate.push([cone(.13 * big, .6 * big, 5), [0x9a8f88, W], [x * 1.24, y * 1.18, -.44], [-1.05 * y, 0, -a - .15 * x]]); }
-const barrel = [[cyl(1.02, .94, 1.2, 16), [0x8f8580, 0xd8ccc4], [0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, .94]], [cyl(1.0, 1.2, .5, 16), W, [0, 0, -.3], [Math.PI / 2, 0, 0], [1, 1, .95]], [cyl(1.2, 1.04, .16, 16), 0x9a8f88, [0, 0, -.62], [Math.PI / 2, 0, 0], [1, 1, .95]]];
-const ringG = bake([...barrel, ...plate], .06);
-// Round the barrel off: its sides are shaded smooth, the plates and spikes stay crisp
-{ const p = ringG.attributes.position, n = ringG.attributes.normal, end = barrel.reduce((s, b) => s + b[0].index.count, 0); for (let i = 0; i < end; i++) { const x = p.getX(i), y = p.getY(i), q = Math.hypot(x, y), z = n.getZ(i); if (q < .1 || Math.abs(z) > .8) continue; const k = Math.sqrt(1 - z * z) / q; n.setXYZ(i, x * k, y * k, z); } }
+function ringShape(full) { const plate = [], R = full ? 30 : 16;
+  for (let i = 0; i < 9; i++) { const a = (i - 4) * .47, x = Math.sin(a), y = Math.cos(a), big = i % 2 ? 1 : .76; plate.push([scale(.3, 1.16, .11 * big), [G1, W], [x * 1.1, y * 1.05, .02], [.16 * y, 0, -a]]); plate.push([cone(.13 * big, .6 * big, full ? 7 : 5), [0x9a8f88, W], [x * 1.24, y * 1.18, -.44], [-1.05 * y, 0, -a - .15 * x]]); }
+  if (full) for (let i = 0; i < 10; i++) { const a = (i - 4.5) * .47, x = Math.sin(a), y = Math.cos(a), b = (i % 3 + 2) / 4; plate.push([scale(.19, .62, .1), [0xa89c98, 0xf4ece6], [x * 1.13, y * 1.08, .3], [.1 * y, 0, -a]], [cone(.055, .34 * b, 5), [0x8f8580, W], [x * 1.24, y * 1.18, .02], [-.9 * y, 0, -a - .15 * x]], [cone(.045, .28 * b, 5), [0x8f8580, W], [Math.sin(a + .16) * 1.25, Math.cos(a + .16) * 1.19, -.5], [-1.1 * y, 0, -a - .15 * x]]); } // young scales and thorns between the big ones
+  const barrel = [[cyl(1.02, .94, 1.2, R), [0x8f8580, 0xd8ccc4], [0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, .94]], [cyl(1.0, 1.2, .5, R), W, [0, 0, -.3], [Math.PI / 2, 0, 0], [1, 1, .95]], [cyl(1.2, 1.04, .16, R), 0x9a8f88, [0, 0, -.62], [Math.PI / 2, 0, 0], [1, 1, .95]], [sph(.99, full ? 20 : 12, full ? 10 : 7), 0x6f625e, [0, 0, -.62], [Math.PI / 2, 0, 0], [1, .8, .95]]], G = bake([...barrel, ...plate], full ? .035 : .06);
+  // Round the barrel off: its sides are shaded smooth, the plates and spikes stay crisp
+  const p = G.attributes.position, n = G.attributes.normal, end = barrel.reduce((s, b) => s + b[0].index.count, 0); for (let i = 0; i < end; i++) { const x = p.getX(i), y = p.getY(i), q = Math.hypot(x, y), z = n.getZ(i); if (q < .1 || Math.abs(z) > .8) continue; const k = Math.sqrt(1 - z * z) / q; n.setXYZ(i, x * k, y * k, z); } return G; }
+const ringG = [ringShape(false), null];
 // Living skin, worked out by the graphics card: folds round the body, blotches, a paler belly, dust on the back, dark seams and a lit edge
-function skin(m) { m.onBeforeCompile = s => { s.uniforms.s_dust = look.dustc;
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 sp,sz,sy;').replace('#include <begin_vertex>', `#include <begin_vertex>
-sp=position;mat3 sm=mat3(modelViewMatrix);
+const NOISE = `
+#ifdef FULL
+float hh(vec3 p){p=fract(p*.3183+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+#endif
+float sbump=0.,ssand=0.;`;
+const skins = new Set(); // every worm material, so the graphics mode can change while she lives
+function skin(m) { if (gfx.full) m.defines = { ...m.defines, FULL: 1 }; skins.add(m); m.onBeforeCompile = s => { s.uniforms.s_dust = look.dustc; s.uniforms.s_t = look.t;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 sp,sz,sy;varying float si;').replace('#include <begin_vertex>', `#include <begin_vertex>
+sp=position;si=0.;mat3 sm=mat3(modelViewMatrix);
 #ifdef USE_INSTANCING
-sm=sm*mat3(instanceMatrix);
+sm=sm*mat3(instanceMatrix);si=float(gl_InstanceID);
 #endif
 sz=sm*vec3(0.,0.,1.);sy=mat3(viewMatrix)*vec3(0.,1.,0.);`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 sp,sz,sy;uniform vec3 s_dust;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 sp,sz,sy;varying float si;uniform vec3 s_dust;uniform float s_t;' + NOISE)
     .replace('#include <color_fragment>', `#include <color_fragment>
 float sa=atan(sp.x,sp.y);float sn=1.-smoothstep(14.,48.,length(vViewPosition));float sq=sp.y/max(.3,length(sp.xy));
 float blot=sin(sa*5.+sin(sp.z*4.)*1.4)*sin(sp.z*5.+sa*3.);diffuseColor.rgb*=1.+.11*blot;
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.25+vec3(.07,.05,.035),smoothstep(.15,-.75,sq));
-diffuseColor.rgb*=1.-.42*smoothstep(.22,.62,sp.z)*step(length(sp.xy),1.1);`)
+diffuseColor.rgb*=1.-.42*smoothstep(.22,.62,sp.z)*step(length(sp.xy),1.1);
+#ifdef FULL
+{vec3 q=sp+vec3(0.,0.,si*3.7);float a=vn(q*5.),b=vn(q*vec3(13.,13.,9.)),c=vn(q*31.);sbump=(a*.5+b*.35+c*.2)*sn;
+float pit=smoothstep(.42,.2,b);diffuseColor.rgb*=mix(1.,.74+.5*a,.9);diffuseColor.rgb*=1.-.4*pit*sn;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.3+.05,smoothstep(.62,.85,c)*sn*.6);
+float run=vn(vec3(sa*11.+si*5.,sq*3.+s_t*1.7,si));ssand=smoothstep(.55,.8,run)*smoothstep(-.35,.15,sq)*(1.-smoothstep(.75,1.,sq))*.75;}
+#endif`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 float fold=cos(sp.z*19.+1.3*sin(sa*4.)+.7*sin(sa*9.));normal=normalize(normal+normalize(sz)*fold*.24*sn);
-diffuseColor.rgb=mix(diffuseColor.rgb,s_dust*.8,.26*smoothstep(.55,.98,dot(normal,normalize(sy)))*(.6+.4*blot));`)
-    .replace('#include <opaque_fragment>', `outgoingLight+=diffuseColor.rgb*pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),3.)*.5;
+float sup=smoothstep(.55,.98,dot(normal,normalize(sy)));
+#ifdef FULL
+{vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float dt=dot(px,r1);normal=normalize(abs(dt)*normal+sign(dt)*.16*(dFdx(sbump)*r1+dFdy(sbump)*r2));}
+sup=clamp(sup*(.35+1.5*sbump)+ssand*1.6,0.,2.);
+#endif
+diffuseColor.rgb=mix(diffuseColor.rgb,s_dust*.8,.26*sup*(.6+.4*blot));`)
+    .replace('#include <opaque_fragment>', `#if NUM_DIR_LIGHTS>0
+{vec3 h=normalize(directionalLights[0].direction+normalize(vViewPosition));outgoingLight+=directionalLights[0].color*(diffuseColor.rgb*.6+.05)*pow(max(dot(normal,h),0.),22.)*.3*(1.-.7*min(1.,sup));} // hard shell catches the sun
+#endif
+outgoingLight+=diffuseColor.rgb*pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),3.)*.5;
 #include <opaque_fragment>`); }; return m; }
-const rings = new THREE.InstancedMesh(ringG, skin(new THREE.MeshLambertMaterial({ vertexColors: true })), MAX), seams = new THREE.InstancedMesh(new THREE.TorusGeometry(.98, .07, 4, 12), new THREE.MeshBasicMaterial(), MAX); rings.castShadow = rings.receiveShadow = true;
+const rings = new THREE.InstancedMesh(ringG[0], skin(new THREE.MeshLambertMaterial({ vertexColors: true })), MAX), seams = new THREE.InstancedMesh(new THREE.TorusGeometry(.98, .07, 4, 12), new THREE.MeshBasicMaterial(), MAX); rings.castShadow = rings.receiveShadow = true;
 // Lava worms: jagged glowing cracks over every ring
 const crackG = bake([...Array(7)].flatMap((_, k) => { let a = k / 7 * 6.283 + .3, z = -.55; return [0, 1, 2, 3].map(i => { const da = (i % 2 ? -1 : 1) * (.16 + .07 * ((k * 3 + i) % 3)), dz = .26 + .05 * ((k + i) % 3), r = 1.2 - Math.max(0, z + .4) * .16, g = box(.09 + .05 * ((k + i) % 2), .1, Math.hypot(da * r, dz) + .04).rotateY(Math.atan2(da * r, dz)).translate(0, r, z + dz / 2).rotateZ(-a - da / 2); a += da; z += dz; return [g, W]; }); }), 0);
 const cracks = new THREE.InstancedMesh(crackG, new THREE.MeshBasicMaterial(), 160); let ck = 0;
@@ -63,6 +86,8 @@ function headMesh(L) {
     [cone(.62, 2.5, 4), [L.face, L.horn], [0, 1.02, .8], [1.36, 0, 0], [1.25, 1, .5]], [cone(.42, 1.7, 4), [L.b, L.horn], [0, -.98, .62], [1.78, 0, 0], [1.4, 1, .5]], [box(.9, .16, 1.3), sand, [0, 1.2, -.25], [.12, 0, 0]]];
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) up.push([cone(.17, 1.25 - i * .16, 4), [L.b, L.horn], [s * (.5 + i * .24), 1.12 - i * .34, -.35], [-.95, 0, -s * (.35 + i * .34)]]); // swept-back spines
   for (let k = 0; k < 2; k++) for (let i = 0; i < 11; i++) { const a = (i + k * .5) / 11 * 6.283, r = .8 - k * .24; up.push([cone(.075, .5, 4), L.horn, [Math.sin(a) * r, Math.cos(a) * r, .4 - k * .22], [1.57 + Math.cos(a) * .55, 0, -Math.sin(a) * .0 + Math.sin(a) * .55]]); }
+  if (gfx.full) { for (let k = 0; k < 3; k++) for (let i = 0; i < 16; i++) { const a = (i + k / 3) / 16 * 6.283, r = .93 - k * .2; up.push([cone(.038, .34 - k * .05, 5), L.horn, [Math.sin(a) * r, Math.cos(a) * r, .5 - k * .2], [1.57 + Math.cos(a) * .7, 0, Math.sin(a) * .7]]); } // more teeth, ring in ring
+    for (let i = 0; i < 14; i++) { const a = (i - 6.5) * .3, b = .5 + .5 * (i % 3) / 2; up.push([cone(.08, .7 * b, 5), [L.b, L.horn], [Math.sin(a) * 1.22, Math.cos(a) * 1.15, -.9], [-1 * Math.cos(a), 0, -a]], [scale(.2, .7, .1), [L.a, L.face], [Math.sin(a) * 1.1, Math.cos(a) * 1.05, -.35], [.12 * Math.cos(a), 0, -a]]); } }
   if (L.boss) for (let i = 0; i < 9; i++) { const a = (i - 4) * .36; up.push([cone(.2, 2 - Math.abs(i - 4) * .22, 5), L.boss, [Math.sin(a) * 1.15, .55 + Math.cos(a) * .8, -.9], [-.75, 0, -a]]); }
   const mat = skin(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0, side: THREE.DoubleSide })), m = new THREE.Mesh(bake(up, .09), mat); g.add(m); m.castShadow = true;
   g.jaws = [-1, 1].map(s => { const P = [], off = [-s * .92, 0, -.1], at = (x, y, z) => [x + off[0], y + off[1], z + off[2]]; P.push([new THREE.SphereGeometry(1, 7, 7, s > 0 ? Math.PI : Math.PI / 2 - Math.PI / 2, Math.PI / 2).rotateY(s > 0 ? 0 : 0), [L.b, L.face], at(0, 0, .1), [0, 0, 0], [1.06, .98, 2.15]], [new THREE.SphereGeometry(.93, 7, 7, s > 0 ? Math.PI : 0, Math.PI / 2), lip, at(0, 0, .1), [0, 0, 0], [1.02, .95, 2.1]]);
@@ -75,7 +100,7 @@ function headMesh(L) {
 }
 const V = new THREE.Vector3(), U = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), L4 = new THREE.Matrix4();
 // A column of sand thrown up where a worm breaks the surface
-const eruption = (x, y, z, r) => { burst(x, y, z, 34, LANDS[land].dust, { sp: r * 3.4, up: r * 6.5, s: r * .24, l: 1.5, g: 15, spread: r }); for (let i = 0; i < 5; i++) haze(x + (Math.random() - .5) * r * 3, y + r, z + (Math.random() - .5) * r * 3, Math.random() * 4, 3 + Math.random() * 7, Math.random() * 2, r * 3, 2.4, .42); };
+const eruption = (x, y, z, r, up, vx, vz) => { erupt(x, y, z, r, up, vx, vz); for (let i = 0; i < 4; i++) haze(x + (Math.random() - .5) * r * 3, y + r, z + (Math.random() - .5) * r * 3, Math.random() * 4, 3 + Math.random() * 7, Math.random() * 2, r * 3, 2.4, .3); };
 const embers = (w, dt) => { if (Math.random() < dt * 9) { const s = w.seg[Math.floor(Math.random() * w.seg.length)]; if (s) burst(s.x, s.y + w.r, s.z, 1, [0xff7a1e, 0xffc04a], { sp: 1.5, up: 4, s: .13, l: 1.2, g: -1, spread: w.r }); } };
 export class Worm {
   constructor(look, x, z, yaw, n, r) { this.look = LOOK[look]; this.name = look; this.head = headMesh(this.look); this.p = new THREE.Vector3(x, 0, z); this.yaw = yaw; this.n = n; this.r = r; this.vy = 0; this.off = 0; this.mode = 'ground'; this.sp = 0; this.jaw = 0; this.fl = 0; this.path = []; this.seg = []; this.ph = Math.random() * 9; this.hitCd = 0; this.roll = 0; this.shown = n; this.p.y = terrain(x, z) + r * .55; for (let i = 0; i < 720; i++) { const px = x - Math.sin(yaw) * i * STEP, pz = z - Math.cos(yaw) * i * STEP; this.path.push([px, terrain(px, pz) + r * .55, pz]); } this.lay(); }
@@ -98,7 +123,7 @@ export class Worm {
   }
   // Leave the path the body follows, and throw up sand where it breaks the surface
   trail(dt, was) { const p = this.p, g = terrain(p.x, p.z);
-    const now = p.y - g; if (now > -3 && this.mode !== 'air' && Math.random() < this.sp * dt * .16) { const s = this.seg[Math.floor(Math.random() * Math.min(8, this.seg.length))] || p; haze(s.x, terrain(s.x, s.z) + 1, s.z, 2.5, 1 + Math.random() * 2, 1, this.r * 2.2, 2.2, .26); } if ((was > 0) !== (now > 0) || this.mode === 'ground' && Math.random() < this.sp * dt * .35) (was > 0) !== (now > 0) ? eruption(p.x, g, p.z, this.r) : dust(p.x, g, p.z, 3); if ((this.mode === 'under' || now < -1) && Math.random() < dt * 26) dust(p.x, g, p.z, 4); if (this.mode === 'air') for (let i = 1; i < 6; i += 2) { const q = this.seg[i]; if (q && Math.random() < .4) burst(q.x, q.y, q.z, 1, LANDS[land].dust[0], { sp: 1.5, up: 0, s: .28, l: 1, g: 14, spread: this.r }); }
+    const now = p.y - g; if (now > -3 && this.mode !== 'air' && Math.random() < this.sp * dt * .16) { const s = this.seg[Math.floor(Math.random() * Math.min(8, this.seg.length))] || p; haze(s.x, terrain(s.x, s.z) + 1, s.z, 2.5, 1 + Math.random() * 2, 1, this.r * 2.2, 2.2, .26); } if ((was > 0) !== (now > 0) ) (was > 0) !== (now > 0) ? eruption(p.x, g, p.z, this.r, now > 0 ? 1 : .6, Math.sin(this.yaw) * this.sp, Math.cos(this.yaw) * this.sp) : 0; boil(this, dt); if (this.mode === 'ground' && Math.abs(now) < this.r * 2) plough(this, dt); if ((this.mode === 'under' || now < -1) && Math.random() < dt * 26) dust(p.x, g, p.z, 4); if (this.mode === 'air') pour(this, dt);
     const l = this.path[0], q = Math.hypot(p.x - l[0], p.y - l[1], p.z - l[2]); if (q > STEP) { const k = Math.floor(q / STEP); for (let i = 1; i <= k; i++) { const t = i * STEP / q; this.path.unshift([lerp(l[0], p.x, t), lerp(l[1], p.y, t), lerp(l[2], p.z, t)]); } this.path.length = Math.min(this.path.length, 720); } this.lay(); this.ph += this.sp * dt * .55; this.hitCd -= dt; this.fl = Math.max(0, this.fl - dt * 5);
   }
   // A worm run by another player's page: glide to where that page last said it was, guessing ahead a little
@@ -109,12 +134,15 @@ export class Worm {
   lay() { const n = Math.ceil(this.n); while (this.seg.length < n) this.seg.push(new THREE.Vector3()); this.seg.length = n; for (let i = 0; i < n; i++) { const s = this.at((i + 1.05) * this.gap, this.seg[i]), w = Math.sin(this.ph - i * .55) * this.r * .22 * Math.min(1, i / 4), a = this.seg[Math.max(0, i - 1)]; const dx = s.x - (i ? a.x : this.p.x), dz = s.z - (i ? a.z : this.p.z), q = Math.hypot(dx, dz) || 1; s.x += dz / q * w; s.z -= dx / q * w; } }
   size(i) { const n = this.seg.length, t = (n - i) / Math.min(n, 9); return this.r * Math.min(1, .28 + t * .8) * (this.weak?.get(i) > 0 ? 1.08 : 1); }
   draw(k, eye) { const h = this.head, a = this.seg[0]; V.subVectors(this.p, a).normalize(); L4.lookAt(V, S.set(0, 0, 0), UP); h.quaternion.setFromRotationMatrix(L4); h.rotateZ(-this.roll * .22); this.pitch = Math.asin(clamp(V.y, -1, 1)); h.position.copy(this.p); h.scale.setScalar(this.r); for (const j of h.jaws) j.rotation.y = j.s * (.05 + .05 * Math.sin(this.ph * .9) + this.jaw * .85); h.mat.emissive.set(this.flc || 0xffffff); h.mat.emissiveIntensity = this.fl * .6; h.visible = !eye || this.p.distanceTo(eye) < 210;
-    for (let i = 0; i < this.seg.length && k < MAX; i++) { const s = this.seg[i], b = i ? this.seg[i - 1] : this.p, r = this.size(i); L4.lookAt(b, s, UP); Q.setFromRotationMatrix(L4); M.compose(s, Q, S.set(r, r, this.r * 1.02)); rings.setMatrixAt(k, M); C.set((i >> 1) % 2 ? this.look.b : this.look.a); if (this.fl > 0 && Math.abs(i - (this.fi ?? 0)) < 3) C.lerp(U2.set(this.flc || 0xffffff), this.fl * .8); if (this.buff) C.lerp(U2.set(this.buff), .35 + .2 * Math.sin(this.ph * 2 - i * .8)); rings.setColorAt(k, C); L4.makeRotationFromQuaternion(Q); V2.set(0, 0, -this.r * .7).applyQuaternion(Q).add(s); M.compose(V2, Q, S.set(r, r, r)); seams.setMatrixAt(k, M); C.set(this.buff || this.look.glow).multiplyScalar(.75 + .35 * Math.sin(this.ph * 1.6 - i * .7)); seams.setColorAt(k, C); if (this.look.cracks && ck < 160) { M.compose(s, Q, S.set(r, r, this.r * 1.02)); cracks.setMatrixAt(ck, M); const h = .5 + .5 * Math.sin(this.ph * 1.3 - i * .9); C.setRGB(1, .2 + h * .45, .02 + h * .12); cracks.setColorAt(ck++, C); } k++; } return k; }
+    for (let i = 0; i < this.seg.length && k < MAX; i++) { const s = this.seg[i], b = i ? this.seg[i - 1] : this.p, r = this.size(i) * (1 + .04 * Math.sin(this.ph * 1.5 - i * .85)); L4.lookAt(b, s, UP); Q.setFromRotationMatrix(L4); M.compose(s, Q, S.set(r, r, this.r * 1.02)); rings.setMatrixAt(k, M); C.set((i >> 1) % 2 ? this.look.b : this.look.a); if (this.fl > 0 && Math.abs(i - (this.fi ?? 0)) < 3) C.lerp(U2.set(this.flc || 0xffffff), this.fl * .8); if (this.buff) C.lerp(U2.set(this.buff), .35 + .2 * Math.sin(this.ph * 2 - i * .8)); rings.setColorAt(k, C); L4.makeRotationFromQuaternion(Q); V2.set(0, 0, -this.r * .7).applyQuaternion(Q).add(s); M.compose(V2, Q, S.set(r, r, r)); seams.setMatrixAt(k, M); C.set(this.buff || this.look.glow).multiplyScalar(.75 + .35 * Math.sin(this.ph * 1.6 - i * .7)); seams.setColorAt(k, C); if (this.look.cracks && ck < 160) { M.compose(s, Q, S.set(r, r, this.r * 1.02)); cracks.setMatrixAt(ck, M); const h = .5 + .5 * Math.sin(this.ph * 1.3 - i * .9); C.setRGB(1, .2 + h * .45, .02 + h * .12); cracks.setColorAt(ck++, C); } k++; } return k; }
   // Nearest body part to a point: -1 is the head
   near(p, pad = 0) { let best = null, bd = 1e9; const d0 = this.p.distanceTo(p) - this.r * 1.6 - pad; if (d0 < 0) { best = -1; bd = d0; } for (let i = 0; i < this.seg.length; i++) { const d = this.seg[i].distanceTo(p) - this.size(i) * 1.05 - pad; if (d < 0 && d < bd) { bd = d; best = i; } } return best; }
   wear(look) { if (look === this.name || !LOOK[look]) return; this.free(); this.name = look; this.look = LOOK[look]; this.head = headMesh(this.look); }
-  free() { scene.remove(this.head); this.head.children.forEach(c => c.geometry.dispose()); this.head.mat.dispose(); }
+  free() { scene.remove(this.head); this.head.children.forEach(c => c.geometry.dispose()); skins.delete(this.head.mat); this.head.mat.dispose(); }
+  redo() { this.free(); this.head = headMesh(this.look); }
 }
+// Light or Full, also in the middle of a ride
+export function wormDetail(list) { if (gfx.full) ringG[1] ||= ringShape(true); rings.geometry = ringG[+gfx.full]; for (const m of skins) { m.defines = { ...m.defines }; if (gfx.full) m.defines.FULL = 1; else delete m.defines.FULL; m.needsUpdate = true; } for (const w of list) w?.redo(); }
 const U2 = new THREE.Color(), V2 = new THREE.Vector3();
 export function drawWorms(list, eye, t) { let k = 0; ck = 0; for (const w of list) k = w.draw(k, eye); cracks.count = ck; if (ck) cracks.instanceMatrix.needsUpdate = cracks.instanceColor.needsUpdate = true; rings.count = seams.count = k; seams.instanceMatrix.needsUpdate = seams.instanceColor.needsUpdate = true; rings.instanceMatrix.needsUpdate = true; rings.instanceColor.needsUpdate = true; let b = 0; for (const w of list) if (w.weak) for (const [i, hp] of w.weak) if (hp > 0 && w.seg[i] && b < 8) { const s = w.seg[i], r = w.r; M.compose(V.copy(s).setY(s.y + r * 1.05), Q.identity(), S.setScalar(r * (.55 + .07 * Math.sin(t * 6 + i)))); blisters.setMatrixAt(b++, M); } for (const w of list) if (w.open && b < 10) { M.compose(V.set(0, 0, 1.5 * w.r).applyQuaternion(w.head.quaternion).add(w.head.position), Q.identity(), S.setScalar(w.r * (.62 + .12 * Math.sin(t * 11)))); blisters.setMatrixAt(b++, M); } // an open throat
   blisters.count = b; blisters.instanceMatrix.needsUpdate = true; }

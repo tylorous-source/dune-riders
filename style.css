@@ -81,3 +81,4 @@ section{justify-content:safe center}@media(max-height:560px){section{justify-con
 .touch #stick{left:18px}.touch #touch [data-a=dive]{right:36px;bottom:276px}.touch #hud:has(~#touch:not([hidden])) #cap{left:16px;transform:none;width:calc(100vw - 136px);bottom:238px!important}}
 @media(max-height:560px) and (min-width:700px){#title nav{max-width:calc(100% - 262px);margin:4px 0;gap:8px}#title nav:not(#lands) button{font-size:17px;min-height:42px;padding:6px 18px}#title{gap:9px;padding-top:16px}#title h1{font-size:44px}#title>p{font-size:18px}}
 @media(max-width:700px) and (min-height:561px){.touch #buff{position:fixed;left:18px;top:204px;margin:0}}@media(max-height:560px) and (min-width:700px){#title #result{max-width:calc(100% - 262px);padding:9px 16px}}
+#opts .gfx small{display:inline-block;padding:3px 9px}

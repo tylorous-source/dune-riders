@@ -26,6 +26,7 @@ The game is in English and Traditional Chinese (繁體中文). The button at the
 - A beaten worm drops the pearls it ate.
 - Streaks multiply your points by up to 4.
 - Surprise events: a pearl rain, a passing giant and a golden rush.
+- Two graphics modes: Light, for phones and slower computers, and Full detail, for fast ones.
 
 ## Riding alone and online
 
@@ -50,7 +51,7 @@ On the website, players' browsers connect to each other with the help of the fre
 - `js/builds.js`, `js/events.js`: the three kinds of worm and the surprise events
 - `js/goals.js`, `js/shop.js`: daily goals, best scores and the shop
 - `js/net.js`, `js/weblink.js`: online play
-- `js/trails.js`: tracks and trails in the sand
+- `js/trails.js`, `js/sand.js`: tracks, trails and bursting sand
 - `js/lang.js`: the Traditional Chinese text
 - `js/fx.js`, `js/audio.js`, `js/geo.js`: effects, sound and shape helpers
 - `vendor/`: three.js and PeerJS, both under the MIT license, with their license files
