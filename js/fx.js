@@ -15,7 +15,7 @@ export const sparks = (x, y, z, n = 9) => burst(x, y, z, n, [0xfff0b8, 0xf7b32b]
 // Warnings on the floor, rolling shock rings, and burning blade waves
 export const marks = [], rings = [];
 const mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
-const mPool = [...Array(8)].map(() => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.RingGeometry(.92, 1, 28).rotateX(-Math.PI / 2), mat(0xe4405a, .95)), b = new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), mat(0xe4405a, .35)); g.add(a, b); g.b = b; g.visible = false; scene.add(g); return g; });
+const mPool = [...Array(16)].map(() => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.RingGeometry(.92, 1, 28).rotateX(-Math.PI / 2), mat(0xe4405a, .95)), b = new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), mat(0xe4405a, .35)); g.add(a, b); g.b = b; g.visible = false; scene.add(g); return g; });
 const rPool = [...Array(3)].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 5, 36).rotateX(Math.PI / 2), mat(0xffd98a, .95)); m.visible = false; scene.add(m); return m; });
 export function mark(x, y, z, r, t, done) { const m = mPool.find(p => !p.visible); if (!m) return; m.visible = true; m.position.set(x, y + .12, z); m.scale.setScalar(r); marks.push({ m, x, y, z, r, t, T: t, done }); }
 export function ring(x, y, z, max, sp, dmg, src) { const m = rPool.find(p => !p.visible); if (!m) return; m.visible = true; rings.push({ m, x, y, z, r: .6, max, sp, dmg, src, hit: new Set() }); }

@@ -20,11 +20,12 @@ The game is in English and Traditional Chinese (繁體中文). The button at the
 | Mouse | Aim the spear |
 | Click | Throw, hold to keep throwing |
 | H | Heal |
-| 1, 2, 3 | Worm powers from the shop |
+| Q | Barrel roll, to dodge bites |
+| C | Coil trap: wind around a close worm and squeeze |
 
 ## Riding alone and online
 
-Riding alone works in full. Your name, coins and progress are saved in your browser.
+Riding alone works in full. Your name, coins, best scores and progress are saved in your browser. There are three new goals each day, and some rare skins can only be earned.
 
 Type a name of up to 12 characters on the home page, or leave it empty and the game makes one up. Other players see it, so don't use your real name.
 
@@ -41,7 +42,9 @@ On the website, players' browsers connect to each other with the help of the fre
 - `js/game.js`: the main game
 - `js/world.js`: the three lands and their weather
 - `js/worm.js`, `js/rig.js`, `js/stance.js`: the worms and the rider
-- `js/powers.js`, `js/shop.js`: worm powers and the shop
+- `js/moves.js`: the barrel roll and the coil trap
+- `js/bosses.js`, `js/powers.js`: the bosses' big attacks and fire breath
+- `js/goals.js`, `js/shop.js`: daily goals, best scores and the shop
 - `js/net.js`, `js/weblink.js`: online play
 - `js/trails.js`: tracks and trails in the sand
 - `js/lang.js`: the Traditional Chinese text
