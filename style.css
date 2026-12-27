@@ -73,3 +73,11 @@ section{justify-content:safe center}@media(max-height:560px){section{justify-con
 #lost{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#1d0f26f2}#lost[hidden]{display:none}#lost b{font:800 34px/1.1 Texturina,serif;color:var(--saf)}#lost p{margin:0;max-width:420px}
 .touch #rush,.touch #streak{position:fixed;left:104px;margin:0}.touch #rush{top:var(--pt)}.touch #streak{top:calc(var(--pt) + 34px)}body{--pt:150px}@media(max-height:560px){body{--pt:118px}#shout{top:32vh}}
 @media(min-height:561px){.touch #streak{left:266px;top:var(--pt)}}
+
+/* phones held upright: numbers on one line, messages above the rider's head, buttons apart */
+#goal,#tip{text-wrap:balance}#tip{width:max-content}
+@media(max-width:700px) and (min-height:561px){.touch{--pt:100px}.touch #vitals{width:66vw}.touch #vitals .bar{max-width:40vw}.touch #wind{max-width:32vw}.touch #size{font-size:18px}.touch :is(#size,#score,#coins){margin-right:9px}.touch :is(#score,#coins){font-size:16px}.touch #goal{font-size:17px;max-width:42vw;line-height:1.3}
+.touch #hud~#touch #tpause{top:96px}.touch #hud:has(~#touch:not([hidden])) #tip{top:146px;font-size:15.5px;max-width:min(300px,92vw);line-height:1.35}.touch #shout{top:212px}
+.touch #stick{left:18px}.touch #touch [data-a=dive]{right:36px;bottom:276px}.touch #hud:has(~#touch:not([hidden])) #cap{left:16px;transform:none;width:calc(100vw - 136px);bottom:238px!important}}
+@media(max-height:560px) and (min-width:700px){#title nav{max-width:calc(100% - 262px);margin:4px 0;gap:8px}#title nav:not(#lands) button{font-size:17px;min-height:42px;padding:6px 18px}#title{gap:9px;padding-top:16px}#title h1{font-size:44px}#title>p{font-size:18px}}
+@media(max-width:700px) and (min-height:561px){.touch #buff{position:fixed;left:18px;top:204px;margin:0}}@media(max-height:560px) and (min-width:700px){#title #result{max-width:calc(100% - 262px);padding:9px 16px}}

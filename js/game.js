@@ -16,6 +16,8 @@ import { T, put, setLang } from './lang.js';
 import { breathe, casts, stepBreath } from './powers.js';
 import { build, girth, drawBuilds } from './builds.js';
 import { ev, KIND, TELL, startEvent, stepEvents, stopEvents } from './events.js';
+// The page and this file are always released as a pair. If a browser kept an old copy of the page, fetch the new one, once.
+const BUILD = 'a586b58f39', page = document.documentElement.dataset.build; if (page !== BUILD && !/claude/.test(location.hostname)) try { if (sessionStorage.getItem('pearl.fresh') !== BUILD) { sessionStorage.setItem('pearl.fresh', BUILD); fetch(location.pathname, { cache: 'reload' }).finally(() => location.reload()); } } catch { }
 const $ = id => document.getElementById(id), store = { get(k) { try { return JSON.parse(localStorage.getItem('pearl.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('pearl.' + k, JSON.stringify(v)); } catch { } } }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, rand = (a, b) => a + Math.random() * (b - a);
 /* renderer, kept light: 30 frames a second and a capped picture size unless asked for more */
 const canvas = $('view'), cam = new THREE.PerspectiveCamera(60, 1, .3, 620); let R3; try { R3 = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' }); } catch { put($('play'), 'This browser can’t show 3D'); $('play').disabled = true; throw new Error('WebGL is not available'); }
