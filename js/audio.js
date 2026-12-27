@@ -1,8 +1,8 @@
 // All sound is synthesised here: no recordings. The tune is original to this game.
 let ac, master, musicBus, sfxBus, noiseBuf, timer, nextT = 0, step = 0;
-export const audio = { mode: 'calm', muted: false, land: 0, wind: 0 }; let windG, windF;
+export const audio = { mode: 'calm', muted: false, land: 0, wind: 0, heat: 0 }; let windG, windF;
 export function startAudio() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   try {
     ac = new AC(); master = ac.createGain(); master.gain.value = audio.muted ? 0 : .8;
@@ -16,7 +16,7 @@ export function startAudio() {
     nextT = ac.currentTime + .1; timer = setInterval(schedule, 90);
   } catch { ac = null; }
 }
-export function pauseAudio(p) { if (ac) p ? ac.suspend() : ac.resume(); }
+export function pauseAudio(p) { if (ac) (p ? ac.suspend() : ac.resume()).catch(() => {}); }
 export function setMuted(m) { audio.muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : .8, ac.currentTime, .05); }
 
 function tone(f, t, dur, { type = 'triangle', g = .2, to, bus = sfxBus, a = .005, cut } = {}) {
@@ -65,12 +65,14 @@ function schedule() {
   { const T = ac.currentTime, w = audio.wind, gust = .5 + .5 * Math.sin(T * .7) * Math.sin(T * .31 + 1); windG.gain.setTargetAtTime(audio.mode === 'home' ? .02 : .035 + gust * .04 + w * (.32 + gust * .2), T, .4); windF.frequency.setTargetAtTime(300 + gust * 260 + w * 420, T, .5); }
   const { key, scale, voice } = SONG[audio.land] || SONG[0], N = n => 110 * 2 ** ((scale(n) + key) / 12);
   while (nextT < ac.currentTime + .25) {
-    const m = audio.mode, sp = { calm: .235, tense: .19, battle: .15, boss: .135, home: .22 }[m] || .2, bar = Math.floor(step / 12) % 8, b = step % 12, t = nextT, o = { bus: musicBus };
-    const n = TUNE[bar][b], hot = m === 'battle' || m === 'boss';
+    const m = audio.mode, sp = { calm: .235, tense: .19, battle: .15, boss: .135, home: .22 }[m] || .2, heat = m === 'home' || m === 'tense' ? 0 : audio.heat, bar = Math.floor(step / 12) % 8, b = step % 12, t = nextT, o = { bus: musicBus };
+    const n = TUNE[bar][b], hot = m === 'battle' || m === 'boss' || heat > 0;
     if (n !== undefined && !(m === 'tense' && bar % 2)) { tone(N(n + (m === 'boss' ? -12 : 0)), t, hot ? .5 : 1.1, { ...o, g: .2, cut: voice === 'square' ? 900 : hot ? 2400 : 1700, type: m === 'boss' ? 'sawtooth' : voice }); if (m === 'home' || m === 'boss') tone(N(n + 7), t, .8, { ...o, g: .07, cut: 1500 }); }
     if (b === 0) { tone(N(BASS[bar]), t, sp * 11, { ...o, g: .3, a: .2, type: 'sawtooth', cut: 260 }); tone(N(BASS[bar]), t, sp * 11, { ...o, g: .09, a: .6, type: 'sine' }); }
     if (hot) { if (b % 6 === 0) tone(110, t, .22, { ...o, to: 42, g: .7, type: 'sine' }); if (b % 6 === 3 || b === 11) noise(t, .1, { bus: musicBus, f: 1700, g: .28, q: .8 }); if (b % 2 === 0) noise(t, .04, { bus: musicBus, f: 7000, g: .07 }); if (b % 3 === 0) tone(N(BASS[bar]), t, .16, { ...o, g: .2, type: 'square', cut: 500 }); }
     else if (m === 'tense' && b === 0) tone(80, t, .3, { ...o, to: 40, g: .4, type: 'sine' });
-    step++; nextT += sp;
+    // a streak of beaten worms: quicker, with a new layer for each step up
+    if (heat > 0 && b % 2) noise(t, .035, { bus: musicBus, f: 8200, g: .06 + heat * .02 }); if (heat > 1 && b % 3 !== 1) tone(N(BASS[bar] + 12 + [0, 7, 12, 7][b % 4]), t, .12, { ...o, g: .1, type: 'square', cut: 1500 }); if (heat > 2 && n !== undefined) tone(N(n + 12), t, .3, { ...o, g: .11, cut: 3000, type: 'triangle' });
+    step++; nextT += sp * (1 - heat * .06);
   }
 }

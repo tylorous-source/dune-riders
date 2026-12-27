@@ -20,6 +20,13 @@ The game is in English and Traditional Chinese (繁體中文). The button at the
 | Mouse | Aim the spear |
 | Click | Throw, hold to keep throwing |
 
+## What's in it
+
+- Pick a fast, strong or long worm before each ride.
+- A beaten worm drops the pearls it ate.
+- Streaks multiply your points by up to 4.
+- Surprise events: a pearl rain, a passing giant and a golden rush.
+
 ## Riding alone and online
 
 Riding alone works in full. Your name, coins, best scores and progress are saved in your browser. There are three new goals each day, and some rare skins can only be earned.
@@ -40,6 +47,7 @@ On the website, players' browsers connect to each other with the help of the fre
 - `js/world.js`: the three lands and their weather
 - `js/worm.js`, `js/rig.js`, `js/stance.js`: the worms and the rider
 - `js/bosses.js`, `js/powers.js`: the bosses' big attacks and fire breath
+- `js/builds.js`, `js/events.js`: the three kinds of worm and the surprise events
 - `js/goals.js`, `js/shop.js`: daily goals, best scores and the shop
 - `js/net.js`, `js/weblink.js`: online play
 - `js/trails.js`: tracks and trails in the sand

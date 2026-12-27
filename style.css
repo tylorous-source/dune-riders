@@ -65,3 +65,11 @@ section{justify-content:safe center}@media(max-height:560px){section{justify-con
 @media(max-height:479px){#hud:has(~#touch:not([hidden])):has(#boss:not([hidden])) #cap{bottom:84px!important}}
 @media(max-height:560px) and (min-width:700px){#title #lands{max-width:calc(100% - 250px)}}
 @media(max-height:479px){#hud:has(~#touch:not([hidden])) #buff{margin-left:72px}}
+
+.builds{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.builds b{font-size:17px}.builds button{font-size:15px;min-height:36px;padding:5px 13px;background:#1d0f2699;color:var(--cream);border:2px solid transparent;box-shadow:none}.builds button[aria-pressed=true]{border-color:var(--saf);background:#1d0f26d9}.builds small{font-size:14.5px;opacity:.9}#arena .builds,#coop .builds{justify-content:center}
+#rush{display:none;margin:6px 12px 0 0;padding:3px 12px;border-radius:3px 12px;background:#ffd45e;color:var(--ink);font-weight:800}#streak{display:none;align-items:center;gap:8px;margin-top:6px}#streak b{font:800 30px/1 Texturina,serif;color:#ffd45e;text-shadow:0 2px 0 #8a3a10,0 2px 8px #1d0f26}#streak span{width:70px;height:7px;border-radius:4px;background:#1d0f26b0;overflow:hidden}#streak i{display:block;width:auto;height:100%;border:0;background:#ffd45e;transform-origin:0 0}
+#shout{position:fixed;left:0;right:0;top:25vh;text-align:center;font:800 clamp(30px,5.4vw,62px)/1 Texturina,serif;color:#ffd45e;text-shadow:0 3px 0 #8a3a10,0 4px 18px #1d0f26;opacity:0;pointer-events:none}#shout.on{opacity:1;animation:shout .4s cubic-bezier(.2,1.7,.4,1)}@keyframes shout{from{transform:scale(.4);opacity:0}}@media(prefers-reduced-motion:reduce){#shout.on{animation:none}}
+.builds small{font-weight:600;padding:3px 9px;border-radius:3px 10px;background:#1d0f2699}#result:not([hidden])~.keys{display:none}
+#lost{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#1d0f26f2}#lost[hidden]{display:none}#lost b{font:800 34px/1.1 Texturina,serif;color:var(--saf)}#lost p{margin:0;max-width:420px}
+.touch #rush,.touch #streak{position:fixed;left:104px;margin:0}.touch #rush{top:var(--pt)}.touch #streak{top:calc(var(--pt) + 34px)}body{--pt:150px}@media(max-height:560px){body{--pt:118px}#shout{top:32vh}}
+@media(min-height:561px){.touch #streak{left:266px;top:var(--pt)}}
