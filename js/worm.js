@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { bake, box, cyl, cone, sph, ico, tor, lathe, clamp, lerp, angDiff, solidMat, glowMat } from './geo.js';
 import { scene, terrain, duneAt, rocks, R, LANDS, land } from './world.js';
-import { dust, burst } from './fx.js';
+import { dust, burst, haze } from './fx.js';
 import { sfx } from './audio.js';
 const MAX = 460, STEP = .3, W = 0xffffff, G1 = 0xb8b0b4;
 // One body ring: a heavy barrel under a flared collar of armour, rough with spikes and caked in sand.
@@ -19,6 +19,7 @@ const blisterG = new THREE.IcosahedronGeometry(1, 1), blisters = new THREE.Insta
 export const LOOK = { // a, b: armour. face: skull. glow: throat and the seams between rings
   tansy: { a: 0xc08a58, b: 0x9a6843, face: 0xb07a4c, horn: 0xf6e6c6, glow: 0x3fe0d0 }, // the hero's mount
   azure: { a: 0x5b93b5, b: 0x3f6c8e, face: 0x4d80a2, horn: 0xf3f0e2, glow: 0xffd45e }, jade: { a: 0x62a57c, b: 0x427a5b, face: 0x50906a, horn: 0xf6ecd0, glow: 0xfff3b0 }, plum: { a: 0xa870b8, b: 0x7a4c8e, face: 0x8f5ca0, horn: 0xfbe6f0, glow: 0xff9ae0 }, // friends' mounts
+  rose: { a: 0xd8708e, b: 0xa24a6a, face: 0xc05c7a, horn: 0xffeedd, glow: 0xffe06a }, teal: { a: 0x3f9c9a, b: 0x2a6e70, face: 0x348684, horn: 0xffe9c8, glow: 0xffa04a }, ochre: { a: 0xd9a03c, b: 0xa26f26, face: 0xc08a32, horn: 0x4a3020, glow: 0x7fe0ff }, slate: { a: 0x7f8796, b: 0x565d6c, face: 0x6b7382, horn: 0xffffff, glow: 0xc58cff }, // more riders in the arena
   night: { a: 0x34509a, b: 0x22346c, face: 0x2b4384, horn: 0xe6f2ff, glow: 0x6fe3ff }, coral: { a: 0xe4685c, b: 0xb8434e, face: 0xd2574f, horn: 0xfff0dc, glow: 0xffd98a }, mint: { a: 0x8fdcba, b: 0x5fb091, face: 0x78c8a6, horn: 0xffffff, glow: 0xff8fc8 }, ghost: { a: 0xeef4fa, b: 0xb9c8d8, face: 0xdbe6f0, horn: 0x5a6a8a, glow: 0x7fd0ff }, gold: { a: 0xf2b632, b: 0xb97a1c, face: 0xdc9c28, horn: 0xfff6d8, glow: 0xff5a4a },
   lava: { a: 0x2b2529, b: 0x1b1619, face: 0x241d21, horn: 0x4a3a38, glow: 0xff5a14, cracks: true }, // from the shop
   brine: { a: 0x4a4350, b: 0x332d3b, face: 0x3d3644, horn: 0xe8d9cf, glow: 0xff5a2c }, rust: { a: 0x8a3a30, b: 0x5f2527, face: 0x742e2a, horn: 0xffdfb0, glow: 0xffb52e }, moss: { a: 0xa79f86, b: 0x7d765f, face: 0x918a70, horn: 0x2e2a26, glow: 0xa6f03c },
@@ -45,7 +46,7 @@ function headMesh(L) {
 }
 const V = new THREE.Vector3(), U = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), L4 = new THREE.Matrix4();
 // A column of sand thrown up where a worm breaks the surface
-const eruption = (x, y, z, r) => { burst(x, y, z, 34, LANDS[land].dust, { sp: r * 3.4, up: r * 6.5, s: r * .24, l: 1.5, g: 15, spread: r }); };
+const eruption = (x, y, z, r) => { burst(x, y, z, 34, LANDS[land].dust, { sp: r * 3.4, up: r * 6.5, s: r * .24, l: 1.5, g: 15, spread: r }); for (let i = 0; i < 5; i++) haze(x + (Math.random() - .5) * r * 3, y + r, z + (Math.random() - .5) * r * 3, Math.random() * 4, 3 + Math.random() * 7, Math.random() * 2, r * 3, 2.4, .42); };
 const embers = (w, dt) => { if (Math.random() < dt * 9) { const s = w.seg[Math.floor(Math.random() * w.seg.length)]; if (s) burst(s.x, s.y + w.r, s.z, 1, [0xff7a1e, 0xffc04a], { sp: 1.5, up: 4, s: .13, l: 1.2, g: -1, spread: w.r }); } };
 export class Worm {
   constructor(look, x, z, yaw, n, r) { this.look = LOOK[look]; this.name = look; this.head = headMesh(this.look); this.p = new THREE.Vector3(x, 0, z); this.yaw = yaw; this.n = n; this.r = r; this.vy = 0; this.off = 0; this.mode = 'ground'; this.sp = 0; this.jaw = 0; this.fl = 0; this.path = []; this.seg = []; this.ph = Math.random() * 9; this.hitCd = 0; this.roll = 0; this.shown = n; this.p.y = terrain(x, z) + r * .55; for (let i = 0; i < 720; i++) { const px = x - Math.sin(yaw) * i * STEP, pz = z - Math.cos(yaw) * i * STEP; this.path.push([px, terrain(px, pz) + r * .55, pz]); } this.lay(); }
@@ -66,7 +67,7 @@ export class Worm {
   }
   // Leave the path the body follows, and throw up sand where it breaks the surface
   trail(dt, was) { const p = this.p, g = terrain(p.x, p.z);
-    const now = p.y - g; if ((was > 0) !== (now > 0) || this.mode === 'ground' && Math.random() < this.sp * dt * .35) (was > 0) !== (now > 0) ? eruption(p.x, g, p.z, this.r) : dust(p.x, g, p.z, 3); if ((this.mode === 'under' || now < -1) && Math.random() < dt * 26) dust(p.x, g, p.z, 4); if (this.mode === 'air') for (let i = 1; i < 6; i += 2) { const q = this.seg[i]; if (q && Math.random() < .4) burst(q.x, q.y, q.z, 1, LANDS[land].dust[0], { sp: 1.5, up: 0, s: .28, l: 1, g: 14, spread: this.r }); }
+    const now = p.y - g; if (now > -3 && this.mode !== 'air' && Math.random() < this.sp * dt * .16) { const s = this.seg[Math.floor(Math.random() * Math.min(8, this.seg.length))] || p; haze(s.x, terrain(s.x, s.z) + 1, s.z, 2.5, 1 + Math.random() * 2, 1, this.r * 2.2, 2.2, .26); } if ((was > 0) !== (now > 0) || this.mode === 'ground' && Math.random() < this.sp * dt * .35) (was > 0) !== (now > 0) ? eruption(p.x, g, p.z, this.r) : dust(p.x, g, p.z, 3); if ((this.mode === 'under' || now < -1) && Math.random() < dt * 26) dust(p.x, g, p.z, 4); if (this.mode === 'air') for (let i = 1; i < 6; i += 2) { const q = this.seg[i]; if (q && Math.random() < .4) burst(q.x, q.y, q.z, 1, LANDS[land].dust[0], { sp: 1.5, up: 0, s: .28, l: 1, g: 14, spread: this.r }); }
     const l = this.path[0], q = Math.hypot(p.x - l[0], p.y - l[1], p.z - l[2]); if (q > STEP) { const k = Math.floor(q / STEP); for (let i = 1; i <= k; i++) { const t = i * STEP / q; this.path.unshift([lerp(l[0], p.x, t), lerp(l[1], p.y, t), lerp(l[2], p.z, t)]); } this.path.length = Math.min(this.path.length, 720); } this.lay(); this.ph += this.sp * dt * .55; this.hitCd -= dt; this.fl = Math.max(0, this.fl - dt * 5);
   }
   // A worm run by another player's page: glide to where that page last said it was, guessing ahead a little

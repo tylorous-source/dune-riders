@@ -4,7 +4,7 @@ export const SKINS = [['Sand', 0, 'tansy'], ['Night tide', 80, 'night'], ['Red c
 export const CAPES = [['Red', 0, 0xd9482f], ['Sunflower', 40, 0xf7c23b], ['Sea', 40, 0x35c4c0], ['Moonlight', 70, 0xeef0ff], ['Violet', 70, 0xa060e0], ['Midnight', 110, 0x2a2540]];
 export const UPS = [['hide', 'Tougher hide', 'More health', [60, 130, 240]], ['spear', 'Sharper spears', 'Spears hit harder', [60, 130, 240]], ['bite', 'Stronger bite', 'Bites hit harder', [60, 130, 240]], ['wind', 'Longer surge', 'Surge and dive for longer', [50, 110, 200]], ['flask', 'Extra flask', 'Start with one more heal', [80, 180]]];
 export const POWS = [['fire', 'Fire blast', 'Breathe fire at whatever is in front of you', 150], ['quake', 'Sand quake', 'Shake the ground and stun every worm near you', 250], ['cyclone', 'Cyclone', 'Send a spinning storm that pulls worms in', 400]];
-export const PRIZE = { brine: 10, moss: 15, rust: 25, shard: 25, salt: 30, cinder: 30, slag: 40, hollow: 150, widow: 220, maw: 300, player: 30, win: 40 };
+export const PRIZE = { brine: 10, moss: 15, rust: 25, shard: 25, salt: 30, cinder: 30, slag: 40, hollow: 150, widow: 220, maw: 300, player: 30, win: 40, cpu: 12 };
 const fresh = () => ({ rev: 0, coins: 0, skins: [0], capes: [0], skin: 0, cape: 0, ups: {}, pows: [], land: 0 });
 export let bag = fresh();
 // Whatever comes back from storage is checked before use

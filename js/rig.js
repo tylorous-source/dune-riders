@@ -70,7 +70,7 @@ const limbs = (upA, loA, hand, th, sh, foot, w = 1) => {
 // Each co-op player can wear a different coat and scarf.
 export const LOOKS = [[0x23407a, 0x172c58, 0xf7b32b], [0x1f7a72, 0x12504e, 0xf2745f], [0xb4532f, 0x7c3323, 0x9fe0e0], [0x5b6b2f, 0x3c4720, 0xf3e6cd]];
 export function heroRig(look = 0) {
-  const [coat, coat2, saf] = LOOKS[look], skin = 0x9a5f3c, cream = 0xf1e3c8, hair = 0x20151a, boot = 0x6a4130, brass = 0xd9a441;
+  const [coat, coat2, saf] = LOOKS[look % LOOKS.length], skin = 0x9a5f3c, cream = 0xf1e3c8, hair = 0x20151a, boot = 0x6a4130, brass = 0xd9a441;
   const L = limbs(coat, cream, skin, cream, boot, 0x4c2d22);
   L.armL = [...L.armL, [sph(.115, 7, 5), coat2, [.01, 0, 0], [0, 0, 0], [1, .8, 1]]]; L.armR = [...L.armR, [lathe([[0, .1], [.09, .07], [.14, 0], [.15, -.07]], 7), brass, [-.01, .02, 0], [0, 0, -.25]]];
   L.shinL = L.shinR = [...L.shinL, [cyl(.105, .1, .07, 7), cream, [0, 0, 0]]];
