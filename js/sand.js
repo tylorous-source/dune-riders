@@ -2,7 +2,8 @@
 // processor only writes it down once. Two amounts: Light for phones and slower computers, Full for fast ones.
 import * as THREE from 'three';
 import { scene, terrain, LANDS, land, sun } from './world.js';
-export const gfx = { full: false };
+import { gfx } from './real.js';
+export { gfx };
 const N = 1700, A = [...Array(4)].map(() => ({ array: new Float32Array(N * 4) })), [a0, a1, a2, a3] = A, g = new THREE.BufferGeometry();
 g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); A.forEach((a, i) => g.setAttribute('a' + i, new THREE.BufferAttribute(a.array, 4).setUsage(THREE.DynamicDrawUsage)));
 for (let i = 0; i < N; i++) a0.array[i * 4 + 3] = -99;
