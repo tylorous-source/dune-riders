@@ -5,8 +5,8 @@ export const SKINS = [['Sand', 0, 'tansy'], ['Night tide', 80, 'night'], ['Red c
   // rare: earned, never sold. The fourth part says how
   ['Moonbone', 0, 'moonbone', 'Finish all three daily goals on 3 days'], ['Widow glass', 0, 'glasswing', 'Beat the Glass Widow without falling'], ['Cinder crown', 0, 'crown', 'Beat the Cinder Maw without falling'], ['Ring champion', 0, 'champion', 'Get 300 points with one worm in the arena']];
 export const CAPES = [['Red', 0, 0xd9482f], ['Sunflower', 40, 0xf7c23b], ['Sea', 40, 0x35c4c0], ['Moonlight', 70, 0xeef0ff], ['Violet', 70, 0xa060e0], ['Midnight', 110, 0x2a2540]];
-export const UPS = [['hide', 'Tougher hide', 'More health', [60, 130, 240]], ['spear', 'Sharper spears', 'Spears hit harder', [60, 130, 240]], ['bite', 'Stronger bite', 'Bites hit harder', [60, 130, 240]], ['wind', 'Longer surge', 'Surge and dive for longer', [50, 110, 200]], ['flask', 'Extra flask', 'Start with one more heal', [80, 180]]];
-// Worm powers were sold here once. Anyone who bought one gets the coins back
+export const UPS = [['hide', 'Tougher hide', 'More health', [60, 130, 240]], ['spear', 'Sharper spears', 'Spears hit harder', [60, 130, 240]], ['bite', 'Stronger bite', 'Bites hit harder', [60, 130, 240]], ['wind', 'Longer surge', 'Surge and dive for longer', [50, 110, 200]]];
+// Worm powers and an extra flask were sold here once. Anyone who bought them gets the coins back
 const REFUND = { fire: 150, quake: 250, cyclone: 400 };
 export const PRIZE = { brine: 10, moss: 15, rust: 25, shard: 25, salt: 30, cinder: 30, slag: 40, hollow: 150, widow: 220, maw: 300, player: 30, win: 40, cpu: 12 };
 // A typed name: letters of any language, digits, spaces and a few marks, 12 at most. Used on our own name and on every name that arrives
@@ -14,7 +14,7 @@ export const NAME_MAX = 12, tidy = s => typeof s !== 'string' ? '' : [...s.slice
 const fresh = () => ({ rev: 0, name: '', coins: 0, skins: [0], capes: [0], skin: 0, cape: 0, ups: {}, land: 0, day: { d: '', p: [0, 0, 0] }, full: 0, best: [0, 0, 0] });
 export let bag = fresh();
 // Whatever comes back from storage is checked before use
-function clean(d) { if (!d || typeof d !== 'object') return null; const b = fresh(), n = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi ? v : 0; b.rev = n(d.rev, 1e9); b.name = tidy(d.name); b.coins = n(d.coins, 1e7); b.skins = [...new Set([0, ...(Array.isArray(d.skins) ? d.skins : []).map(v => n(v, SKINS.length - 1))])]; b.capes = [...new Set([0, ...(Array.isArray(d.capes) ? d.capes : []).map(v => n(v, CAPES.length - 1))])]; b.skin = b.skins.includes(d.skin) ? d.skin : 0; b.cape = b.capes.includes(d.cape) ? d.cape : 0; b.land = n(d.land, 2); b.full = n(d.full, 1e5); b.best = [0, 1, 2].map(i => n(d.best?.[i], 1e7)); if (/^\d{4}-\d\d-\d\d$/.test(d.day?.d)) b.day = { d: d.day.d, p: [0, 1, 2].map(i => n(d.day.p?.[i], 1e5)) }; if (Array.isArray(d.pows)) for (const id in REFUND) if (d.pows.includes(id)) b.coins += REFUND[id]; for (const [id, , , cost] of UPS) b.ups[id] = n(d.ups?.[id], cost.length); return b; }
+function clean(d) { if (!d || typeof d !== 'object') return null; const b = fresh(), n = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi ? v : 0; b.rev = n(d.rev, 1e9); b.name = tidy(d.name); b.coins = n(d.coins, 1e7); b.skins = [...new Set([0, ...(Array.isArray(d.skins) ? d.skins : []).map(v => n(v, SKINS.length - 1))])]; b.capes = [...new Set([0, ...(Array.isArray(d.capes) ? d.capes : []).map(v => n(v, CAPES.length - 1))])]; b.skin = b.skins.includes(d.skin) ? d.skin : 0; b.cape = b.capes.includes(d.cape) ? d.cape : 0; b.land = n(d.land, 2); b.full = n(d.full, 1e5); b.best = [0, 1, 2].map(i => n(d.best?.[i], 1e7)); if (/^\d{4}-\d\d-\d\d$/.test(d.day?.d)) b.day = { d: d.day.d, p: [0, 1, 2].map(i => n(d.day.p?.[i], 1e5)) }; if (Array.isArray(d.pows)) for (const id in REFUND) if (d.pows.includes(id)) b.coins += REFUND[id]; b.coins += [0, 80, 260][n(d.ups?.flask, 2)]; for (const [id, , , cost] of UPS) b.ups[id] = n(d.ups?.[id], cost.length); return b; }
 let doc = null, busy = false, dirty = false, onChange = () => { };
 function save() { bag.rev++; try { localStorage.setItem('pearl.bag', JSON.stringify(bag)); } catch { } push(); onChange(); }
 // The account copy is written one save at a time, and only after it has been read once
@@ -27,7 +27,7 @@ export const openLand = i => { if (i <= 2 && i > bag.land) { bag.land = i; save(
 export const lvl = id => bag.ups[id] || 0;
 // Online battles are even: upgrades only count when riding alone
 export const fair = { on: false }; const pw = id => fair.on ? 0 : lvl(id);
-export const power = { hp: () => 12 * pw('hide'), spear: () => 1 + .2 * pw('spear'), bite: () => 1 + .25 * pw('bite'), wind: () => 1 - .13 * pw('wind'), flask: () => pw('flask') };
+export const power = { hp: () => 12 * pw('hide'), spear: () => 1 + .2 * pw('spear'), bite: () => 1 + .25 * pw('bite'), wind: () => 1 - .13 * pw('wind') };
 
 /* ---------- the shop screen ---------- */
 let trial = null; // [skin, cape] being tried on

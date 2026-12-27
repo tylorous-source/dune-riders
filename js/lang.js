@@ -5,13 +5,13 @@ const ZH = {
   // home page
   'Dune Rider': '沙丘騎士', 'Eat the glow. Grow the worm. Rule the flats.': '吞下光芒，養大沙蟲，稱霸沙原。', 'Loading…': '載入中…', 'This browser can’t show 3D': '這個瀏覽器無法顯示 3D 畫面',
   'Ride': '出發', 'Ride again': '再騎一次', 'Ride to {0}': '前往{0}', 'Get back on': '從倒下處繼續', 'Start over': '重新開始', 'Arena': '競技場', 'Play online': '線上對戰', 'Shop': '商店', 'Shop ({0} coins)': '商店（{0} 金幣）', 'Home page': '回首頁', 'Back': '返回', 'Cancel': '取消',
-  'Arrow keys': '方向鍵', 'Left and Right steer, Up surges': '左右轉彎，上鍵衝刺', 'Mouse': '滑鼠', 'Aim your spear': '瞄準長矛', 'Click': '點一下', 'Throw, hold to keep throwing': '擲出長矛，按住可連續投擲', 'Down arrow': '下方向鍵', 'Hold to dive, let go to leap': '按住潛入沙中，放開躍出', 'Heal. Pearls refill it': '治療，吃珍珠可補充',
+  'Arrow keys': '方向鍵', 'Left and Right steer, Up surges': '左右轉彎，上鍵衝刺', 'Mouse': '滑鼠', 'Aim your spear': '瞄準長矛', 'Click': '點一下', 'Throw, hold to keep throwing': '擲出長矛，按住可連續投擲', 'Down arrow': '下方向鍵', 'Hold to dive, let go to leap': '按住潛入沙中，放開躍出',
   'Your name': '你的名字', 'Made up for you': '由遊戲取名', 'Other players see it, so don’t use your real name.': '其他玩家看得到，請不要用真名。',
   'Choose a land': '選擇地區', '{0} (locked)': '{0}（未解鎖）', 'Beat {0} to open': '打敗{0}即可解鎖', 'Game view': '遊戲畫面', 'Language': '語言',
   // lands and giants
   'The Pearl Flats': '珍珠平原', 'The Glass Salt': '琉璃鹽原', 'The Ember Reach': '餘燼荒地', 'The Great Ring': '大環競技場', 'Old Hollow': '老空殼', 'The Glass Widow': '琉璃寡婦', 'the Glass Widow': '琉璃寡婦', 'The Cinder Maw': '燼火巨口', 'the Cinder Maw': '燼火巨口', 'Sarin': '薩林',
   // riding
-  'Heal': '治療', 'Throw': '投擲', 'Surge': '衝刺', 'Dive': '下潛', 'Pause': '暫停', '{0} m long': '身長 {0} 公尺', '{0} coins': '{0} 金幣', '{0} coin': '{0} 金幣', 'Ember spears {0}': '火焰長矛 {0}', 'Shell {0}': '護殼 {0}', 'Gale {0}': '疾風 {0}',
+ 'Throw': '投擲', 'Surge': '衝刺', 'Dive': '下潛', 'Pause': '暫停', '{0} m long': '身長 {0} 公尺', '{0} coins': '{0} 金幣', '{0} coin': '{0} 金幣', 'Ember spears {0}': '火焰長矛 {0}', 'Shell {0}': '護殼 {0}', 'Gale {0}': '疾風 {0}',
   'Brine worm': '鹽水蟲', 'Moss worm': '苔蘚蟲', 'Rust worm': '鏽甲蟲', 'Shard worm': '碎晶蟲', 'Salt worm': '白鹽蟲', 'Cinder worm': '燼火蟲', 'Slag worm': '熔渣蟲',
   'Eat glowing pearls ({0} of {1})': '吃發光珍珠（{0}/{1}）', 'Beat the rival worms ({0} of {1})': '打敗敵方沙蟲（{0}/{1}）', 'Clear the pack ({0} of {1})': '清除整群沙蟲（{0}/{1}）', 'Beat the glass worms ({0} of {1})': '打敗琉璃沙蟲（{0}/{1}）', 'Beat the ember worms ({0} of {1})': '打敗火焰沙蟲（{0}/{1}）', 'Burst the glowing blisters on {0}': '打破{0}身上的發光水泡', 'Finish {0}': '解決{0}',
   'Drag on the left to steer. Skarn eats any pearl she touches.': '在畫面左側拖曳來轉彎。史卡恩碰到珍珠就會吃掉。', 'Arrow keys steer. Hold Up to surge. Skarn eats any pearl she touches.': '用方向鍵轉彎，按住上鍵衝刺。史卡恩碰到珍珠就會吃掉。',
@@ -21,7 +21,6 @@ const ZH = {
   'Black sand and fire underneath. Of course somebody lives here.': '黑沙底下全是火。果然還是有東西住在這裡。', 'Lava burns! Hold Dive to swim under it, or leap over.': '熔岩會燙傷！按住「下潛」從底下鑽過，或直接躍過去。', 'Lava burns! Hold Down to dive under it, or leap over.': '熔岩會燙傷！按住下鍵從底下鑽過，或直接躍過去。', 'Slag worms. Slow, and they hit like a falling wall.': '是熔渣蟲。動作慢，撞起來卻像一面倒下的牆。', 'The Cinder Maw. When she opens wide, get out from in front of her.': '是燼火巨口。牠張開大嘴時，千萬別待在牠面前。',
   'Lava! Hold Dive to swim under it, or leap over.': '有熔岩！按住「下潛」從底下鑽過，或直接躍過去。', 'Lava! Hold Down to dive under it, or leap over.': '有熔岩！按住下鍵從底下鑽過，或直接躍過去。',
   'Her shell is too thick. Hit the glowing blisters first.': '牠的外殼太厚了，先打發光的水泡。', 'That hurt her! {0} left.': '打中要害了！還剩 {0} 個。', 'Her shell is cracked. Hit her anywhere!': '牠的外殼裂開了，打哪裡都有效！',
-  'Skarn is already at full health.': '史卡恩的體力已經全滿。', 'No glow left. Eat pearls to fill a flask.': '光露用完了。吃珍珠來裝滿瓶子。', 'Hurt? Tap Heal to drink a flask of glow.': '受傷了嗎？點「治療」喝下一瓶光露。', 'Hurt? Press H to heal with a flask of glow.': '受傷了嗎？按 H 喝下一瓶光露來治療。',
   'Hold Surge to drill straight through a dune and burst out the other side.': '按住「衝刺」可以直接鑽穿沙丘，從另一頭衝出來。', 'Hold Up to drill straight through a dune and burst out the other side.': '按住上鍵可以直接鑽穿沙丘，從另一頭衝出來。',
   'A sandstorm! It’s hard to see, but it blows in golden pearls.': '沙塵暴來了！雖然看不清楚，卻會吹來金色珍珠。', 'A blizzard! It’s hard to see, but it blows in golden pearls.': '暴風雪來了！雖然看不清楚，卻會吹來金色珍珠。', 'An ash storm! It’s hard to see, but it blows in golden pearls.': '火山灰暴來了！雖然看不清楚，卻會吹來金色珍珠。',
   'Ember pearl: your spears burn through armor.': '火焰珍珠：你的長矛能燒穿護甲。', 'Shell pearl: the next hit does nothing.': '護殼珍珠：擋下敵人的下一擊。', 'Gale pearl: surge as long as you like.': '疾風珍珠：想衝刺多久都行。',
@@ -64,7 +63,7 @@ const ZH = {
   'Beat rival worms to earn coins. Bigger worms pay more, and beating other players pays too. You keep your coins when you die. Online battles stay fair: upgrades only work when you ride alone.': '打敗敵方沙蟲就能賺金幣。沙蟲越大賺越多，打敗其他玩家也有獎勵。倒下時金幣會保留。線上對戰保持公平：強化只在單人遊玩時有效。',
   'Worm colors': '沙蟲顏色', 'Cloaks': '披風', 'Upgrades': '強化', 'You wear this': '使用中', 'Trying it on': '試穿中', 'Yours': '已擁有', 'Tap the color to try it on': '點顏色即可試穿', 'On': '使用中', 'Wear': '換上', 'Full': '已滿級', 'Try on {0}': '試穿{0}', '{0}. Level {1} of {2}': '{0}。等級 {1}/{2}',
   'Sand': '沙色', 'Night tide': '夜潮', 'Red coral': '紅珊瑚', 'Mint': '薄荷', 'Ghost': '幽靈', 'Royal gold': '皇家金', 'Lava': '熔岩', 'Red': '紅色', 'Sunflower': '向日葵', 'Sea': '海洋', 'Moonlight': '月光', 'Violet': '紫羅蘭', 'Midnight': '午夜',
-  'Tougher hide': '堅韌外皮', 'More health': '提高體力', 'Sharper spears': '鋒利長矛', 'Spears hit harder': '長矛傷害更高', 'Stronger bite': '強力咬擊', 'Bites hit harder': '咬擊傷害更高', 'Longer surge': '持久衝刺', 'Surge and dive for longer': '衝刺和下潛更持久', 'Extra flask': '額外光露瓶', 'Start with one more heal': '開始時多一次治療',
+  'Tougher hide': '堅韌外皮', 'More health': '提高體力', 'Sharper spears': '鋒利長矛', 'Spears hit harder': '長矛傷害更高', 'Stronger bite': '強力咬擊', 'Bites hit harder': '咬擊傷害更高', 'Longer surge': '持久衝刺', 'Surge and dive for longer': '衝刺和下潛更持久',
 };
 // Made-up player names, in the same order as the English lists in net.js
 export const NAMES = [['琥珀', '輕快', '赤銅', '沙塵', '早起', '蕨葉', '金色', '謙虛', '靛藍', '開心', '親切', '幸運', '迷霧', '高貴', '蛋白石', '勇敢', '安靜', '鐵鏽', '銀色', '整潔', '絲絨', '乘風', '活力', '陽光'], ['蒼鷺', '水獺', '燈籠', '卵石', '獵鷹', '羅盤', '獾', '水壺', '麻雀', '船錨', '頂針', '彗星', '壁虎', '浪人', '鈕扣', '旗魚', '橡實', '哨子', '甲蟲', '海港', '胡椒', '渡鴉', '海鸚', '三葉草']];

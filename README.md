@@ -19,7 +19,6 @@ The game is in English and Traditional Chinese (繁體中文). The button at the
 | Down or Space | Hold to dive, let go to leap |
 | Mouse | Aim the spear |
 | Click | Throw, hold to keep throwing |
-| H | Heal |
 
 ## Riding alone and online
 
