@@ -4,11 +4,9 @@ A 3D game for the browser, made with [three.js](https://threejs.org). Ride Skarn
 
 ## Play it
 
-The game has no build step and nothing to install, but it needs a small local web server. Opening `index.html` by double-clicking it will not work.
+**<https://tylorous-source.github.io/dune-riders/>**
 
-1. Download this repository (green **Code** button, then **Download ZIP**) and unzip it, or clone it.
-2. Open a terminal in that folder and run `python3 -m http.server 8000`
-3. Open <http://localhost:8000> in your browser.
+It opens in any modern browser on a computer, phone or tablet. There is nothing to install and no sign-in.
 
 ## Controls
 
@@ -22,11 +20,11 @@ The game has no build step and nothing to install, but it needs a small local we
 | H | Heal |
 | 1, 2, 3 | Worm powers from the shop |
 
-## What works in this copy
+## What works on the website
 
 Riding alone works in full, and the shop works too. Coins and progress are saved in your browser.
 
-Online battles do not work here. They use the connection that Claude gives the game's own claude.ai page, so play those from that page.
+Online battles do not work there. They only work on the game's Claude page, for players signed in to Claude.
 
 ## Files
 
@@ -36,5 +34,10 @@ Online battles do not work here. They use the connection that Claude gives the g
 - `js/worm.js`, `js/rig.js`, `js/stance.js`: the worms and the rider
 - `js/powers.js`, `js/shop.js`: worm powers and the shop
 - `js/net.js`: online battles
+- `js/website.js`: the message that Play online shows on the website
 - `js/fx.js`, `js/audio.js`, `js/geo.js`: effects, sound and shape helpers
 - `vendor/`: three.js, under the MIT license in `vendor/three-LICENSE.txt`
+
+## Changing the game
+
+There is no build step. Opening `index.html` by double-clicking it does not work, so to try changes on your own computer, run `python3 -m http.server 8000` in this folder and go to `localhost:8000` in a browser on that same computer.
