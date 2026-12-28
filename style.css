@@ -85,3 +85,4 @@ section{justify-content:safe center}@media(max-height:560px){section{justify-con
 #hud #banner:not([hidden])~#tip.tip,#hud:has(#banner:not([hidden])) #tip#tip#tip{top:auto;height:fit-content}
 @media(max-width:700px){#hud:has(#banner:not([hidden])):has(~#touch:not([hidden])) #tip#tip#tip{top:256px;bottom:auto}}
 .gfx button[aria-pressed=true]{background:var(--saf);color:#1d0f26;border-color:var(--saf)}.gfx button[aria-pressed=true]::before{content:"✓ "}
+#again2{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:24px;text-align:center;background:#1d0f26;color:var(--cream);font-size:26px;font-weight:700}.gfx .which{font-weight:800;opacity:1;padding:0!important}#ver{font-size:14px;opacity:.75;margin:6px 0 0}
