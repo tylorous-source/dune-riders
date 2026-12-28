@@ -41,6 +41,8 @@ There are two ways to play with other people:
 
 On the website, players' browsers connect to each other with the help of the free [PeerJS](https://peerjs.com) service, so other players may be able to see your IP address. The game tells you this before you join. If the connection can't be made, you can still ride with computer worms.
 
+Playing online also earns rank points, from Bronze up to Legend, and each rank unlocks a worm skin. A season lasts a calendar month. Then everyone gets coins for their rank and starts one rank lower.
+
 ## Files
 
 - `index.html`, `style.css`: the page and its menus
@@ -51,6 +53,7 @@ On the website, players' browsers connect to each other with the help of the fre
 - `js/builds.js`, `js/events.js`: the three kinds of worm and the surprise events
 - `js/goals.js`, `js/shop.js`: daily goals, best scores and the shop
 - `js/net.js`, `js/weblink.js`: online play
+- `js/rank.js`: ranks and seasons
 - `js/trails.js`, `js/sand.js`: tracks, trails and bursting sand
 - `js/lang.js`: the Traditional Chinese text
 - `js/fx.js`, `js/audio.js`, `js/geo.js`: effects, sound and shape helpers
