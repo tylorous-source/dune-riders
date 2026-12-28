@@ -84,3 +84,4 @@ section{justify-content:safe center}@media(max-height:560px){section{justify-con
 #opts .gfx small{display:inline-block;padding:3px 9px}
 #hud #banner:not([hidden])~#tip.tip,#hud:has(#banner:not([hidden])) #tip#tip#tip{top:auto;height:fit-content}
 @media(max-width:700px){#hud:has(#banner:not([hidden])):has(~#touch:not([hidden])) #tip#tip#tip{top:256px;bottom:auto}}
+.gfx button[aria-pressed=true]{background:var(--saf);color:#1d0f26;border-color:var(--saf)}.gfx button[aria-pressed=true]::before{content:"✓ "}
