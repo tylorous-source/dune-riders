@@ -2,10 +2,11 @@
 // Nothing here is downloaded until Full detail is chosen, so Light stays light.
 import * as THREE from 'three';
 import { look, SPAN } from './trails.js';
-export const gfx = { full: false };
+// pocket: a phone or tablet. It gets the same world with smaller pictures, a coarser ground and less dust. low: even less, after a phone gave up once
+export const gfx = { full: false, pocket: matchMedia('(hover: none) and (pointer: coarse)').matches, low: false };
 export const real = { on: false, ready: [], hook() { }, man() { } }; // on: the land standing now is the real-looking one
 const T = {}, G = {}; let S = null, man = null; const NEED = [['sand', 'rock', 'sky'], ['ice', 'rock', 'sky'], ['ash', 'rock', 'sky'], ['sand', 'rock', 'sky']];
-const loader = new THREE.TextureLoader(), pic = n => new Promise((ok, no) => loader.load(new URL('../tex/' + S.PICS[n], import.meta.url).href, t => { if (n === 'sky') { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; } else { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; } T[n] = t; ok(); }, undefined, no));
+const loader = new THREE.TextureLoader(), pic = n => new Promise((ok, no) => loader.load(new URL('../tex/' + S.PICS[gfx.pocket && S.PICS[n + '-s'] ? n + '-s' : n], import.meta.url).href, t => { if (n === 'sky') { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; } else { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = gfx.pocket ? 2 : 4; } T[n] = t; ok(); }, undefined, no));
 const asked = {}; const want = n => asked[n] ||= pic(n).catch(e => { delete asked[n]; throw e; });
 export async function loadReal(land) { S ||= await import('./shapes.js'); if (!man) { man = import('./rider.js').then(D => real.man(D)).catch(() => { man = null; }); } await Promise.all([man, want('cloth-n'), want('cloth-c')].concat(NEED[land].flatMap(n => n === 'sky' ? [want(n)] : [want(n + '-n'), want(n + '-c')]))); unpack(); real.ready[land] = true; }
 function unpack() { if (G.stone0) return; const raw = atob(S.DATA), b = new Uint8Array(raw.length); for (let i = 0; i < b.length; i++) b[i] = raw.charCodeAt(i); let o = 0; for (const [n, [v, f, size]] of Object.entries(S.SHAPES)) {
@@ -128,7 +129,7 @@ export const at = (x, z, k = 0) => { const v = Math.sin(x * 12.9898 + z * 78.233
 export const skyPic = () => T.sky, rockPic = () => T['rock-c'];
 export const SKY = `varying vec3 d;uniform vec3 top,mid,low,sun,fogc,beam;uniform float t,night,aur,cloud,soot;uniform sampler2D clouds;
 float hs2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs2(i),hs2(i+vec2(1.,0.)),f.x),mix(hs2(i+vec2(0.,1.)),hs2(i+1.),f.x),f.y);}
-float fb(vec2 p){float r=0.,a=.5;for(int i=0;i<5;i++){r+=vn(p)*a;p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return r;}
+float fb(vec2 p){float r=0.,a=.5;for(int i=0;i<${gfx.pocket ? 3 : 5};i++){r+=vn(p)*a;p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return r;}
 void main(){vec3 n=normalize(d);float h=max(n.y,0.);vec3 c=mix(low,mid,1.-exp(-h*6.));c=mix(c,top,smoothstep(.12,.85,h));float s=max(dot(n,sun),0.);
 vec2 q=n.xz/(h+.16);float ci=fb(vec2(q.x*.55+t*.004,q.y*2.1)+fb(q*.7)*1.3);ci=smoothstep(.5,.95,ci)*smoothstep(.02,.25,h)*.5*(1.-.7*night);
 vec3 sp=n*150.;float st=fract(sin(dot(floor(sp),vec3(12.9898,78.233,37.719)))*43758.5453);c+=night*smoothstep(.05,.3,h)*step(.988,st)*smoothstep(.45,.05,length(fract(sp)-.5))*(.5+.5*sin(t*1.5+st*900.))*vec3(.8,.9,1.)*(st*90.-88.7);c+=night*vec3(.05,.06,.1)*fb(vec2(n.x*3.+n.y*2.,n.z*6.))*smoothstep(.55,.05,abs(n.x*.6+n.z*.5-n.y*.55));
