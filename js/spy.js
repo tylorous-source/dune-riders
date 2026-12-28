@@ -11,7 +11,6 @@ async function tryCode(s) { if (busy || Date.now() < rest) return null; busy = t
 
 export function setupSpy(g) {
   const home = () => !$('title').hidden, button = () => { $('spyopen').hidden = !spy.open; }, menu = () => { put($('spmsg'), ''); g.show('spy'); $('spcin').value = ''; }; button();
-  // On a computer: type the code on the home page. On a phone: tap the version number, then type it
   let typed = ''; addEventListener('keydown', e => { if (!home() || /INPUT|TEXTAREA/.test(e.target?.tagName) || e.metaKey || e.ctrlKey || e.altKey || !/^\d$/.test(e.key)) { typed = ''; return; } typed = (typed + e.key).slice(-4); if (typed.length < 4) return; const s = typed; typed = ''; tryCode(s).then(ok => { if (ok && home()) { button(); menu(); } }); });
   document.addEventListener('click', e => { if (!home() || !e.target.closest?.('#ver')) return; if (spy.open) return menu(); put($('keymsg'), ''); $('keyin').value = ''; g.show('key'); $('keyin').focus(); });
   const enter = async () => { const s = $('keyin').value.trim(); if (!/^\d{4}$/.test(s)) return; put($('keymsg'), 'Checking…'); const ok = await tryCode(s); if ($('key').hidden) return button(); if (ok) { button(); return menu(); } put($('keymsg'), ok === null ? 'Too many tries. Wait half a minute.' : 'That’s not it.'); $('keyin').value = ''; };
