@@ -3,7 +3,7 @@
 // Players never send each other sentences, so people using different languages can ride together.
 const ZH = {
   // home page
-  'Dune Rider': '沙丘騎士', 'Eat the glow. Grow the worm. Rule the flats.': '吞下光芒，養大沙蟲，稱霸沙原。', 'Loading…': '載入中…', 'This browser can’t show 3D': '這個瀏覽器無法顯示 3D 畫面',
+  'Dune Rider': '沙丘騎士', 'Eat the glow. Grow the worm. Rule the flats.': '吞下光芒，養大沙蟲，稱霸沙原。', 'Loading…': '載入中…', '3D is off in this tab. Close it and open the game again': '這個分頁的 3D 已關閉。請關掉分頁，再重新打開遊戲',
   'Ride': '出發', 'Ride again': '再騎一次', 'Ride to {0}': '前往{0}', 'Get back on': '從倒下處繼續', 'Start over': '重新開始', 'Arena': '競技場', 'Play online': '線上對戰', 'Shop': '商店', 'Shop ({0} coins)': '商店（{0} 金幣）', 'Home page': '回首頁', 'Back': '返回', 'Cancel': '取消',
   'The picture stopped': '畫面停住了', 'This can happen when memory runs low. Your coins are safe.': '記憶體不足時可能會這樣。你的金幣都還在。', 'Load the game again': '重新載入遊戲',
   // kinds of worm, streaks, stolen pearls, surprise events
