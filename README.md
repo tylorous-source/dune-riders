@@ -26,7 +26,7 @@ The game is in English and Traditional Chinese (繁體中文). The button at the
 - A beaten worm drops the pearls it ate.
 - Streaks multiply your points by up to 4.
 - Surprise events: a pearl rain, a passing giant and a golden rush.
-- Two graphics modes, both with a realistic world and rider made in Blender: Light, with smaller pictures and simpler shapes, and Full detail. Phones get a lighter version of Full detail.
+- Two graphics modes, both with a realistic world and rider made in Blender: Light, with smaller pictures and simpler shapes, and Full detail. Phones get a lighter version of Full detail. A computer that can't keep up goes back to Light.
 
 ## Riding alone and online
 
