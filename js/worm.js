@@ -6,6 +6,7 @@ import { scene, terrain, duneAt, rocks, R, LANDS, land, edgeSlope } from './worl
 import { dust, burst, haze } from './fx.js';
 import { look } from './trails.js';
 import { sfx } from './audio.js';
+import { real, shape, picture } from './real.js';
 import { gfx, erupt, plough, pour, boil } from './sand.js';
 const MAX = 460, STEP = .3, W = 0xffffff, G1 = 0xb8b0b4;
 // One body ring: a heavy barrel under a flared collar of armour, rough with spikes and caked in sand.
@@ -21,13 +22,13 @@ function ringShape(full) { const plate = [], R = full ? gfx.pocket ? 22 : 30 : 1
 const ringG = [ringShape(false), null];
 // Living skin, worked out by the graphics card: folds round the body, blotches, a paler belly, dust on the back, dark seams and a lit edge
 const NOISE = `
-#ifdef FULL
-float hh(vec3 p){p=fract(p*.3183+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+#ifdef HIDE
+uniform sampler2D hn,hc;
 #endif
-float sbump=0.,ssand=0.;`;
+float sbump=0.,ssand=0.;vec2 hb=vec2(0.);`;
 const skins = new Set(); // every worm material, so the graphics mode can change while she lives
-function skin(m) { if (gfx.full) m.defines = { ...m.defines, FULL: 1 }; skins.add(m); m.onBeforeCompile = s => { s.uniforms.s_dust = look.dustc; s.uniforms.s_t = look.t;
+const mode = m => { m.defines = { ...m.defines }; delete m.defines.HIDE; delete m.defines.FINE; if (real.on) { m.defines.HIDE = 1; if (gfx.full) m.defines.FINE = 1; } };
+function skin(m) { mode(m); skins.add(m); m.onBeforeCompile = s => { s.uniforms.s_dust = look.dustc; s.uniforms.s_t = look.t; s.uniforms.hn = picture('rock-n'); s.uniforms.hc = picture('rock-c');
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 sp,sz,sy;varying float si;').replace('#include <begin_vertex>', `#include <begin_vertex>
 sp=position;si=0.;mat3 sm=mat3(modelViewMatrix);
 #ifdef USE_INSTANCING
@@ -40,21 +41,28 @@ float sa=atan(sp.x,sp.y);float sn=1.-smoothstep(14.,48.,length(vViewPosition));f
 float blot=sin(sa*5.+sin(sp.z*4.)*1.4)*sin(sp.z*5.+sa*3.);diffuseColor.rgb*=1.+.11*blot;
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.25+vec3(.07,.05,.035),smoothstep(.15,-.75,sq));
 diffuseColor.rgb*=1.-.42*smoothstep(.22,.62,sp.z)*step(length(sp.xy),1.1);
-#ifdef FULL
-{vec3 q=sp+vec3(0.,0.,si*3.7);float a=vn(q*5.),b=vn(q*vec3(13.,13.,9.)),c=vn(q*31.);sbump=(a*.5+b*.35+c*.2)*sn;
-float pit=smoothstep(.42,.2,b);diffuseColor.rgb*=mix(1.,.74+.5*a,.9);diffuseColor.rgb*=1.-.4*pit*sn;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.3+.05,smoothstep(.62,.85,c)*sn*.6);
-float run=vn(vec3(sa*11.+si*5.,sq*3.+s_t*1.7,si));ssand=smoothstep(.55,.8,run)*smoothstep(-.35,.15,sq)*(1.-smoothstep(.75,1.,sq))*.75;}
+#ifdef HIDE
+{float lum=dot(diffuseColor.rgb,vec3(.3,.5,.2));diffuseColor.rgb=mix(vec3(lum)*vec3(1.06,1.,.9),diffuseColor.rgb,.74);vec2 hu=vec2(sa*.955,sp.z*.42+si*.37);vec3 c=texture2D(hc,hu).rgb;hb=(texture2D(hn,hu).rg*2.-1.)*sn;float g=c.r;
+#ifdef FINE
+vec2 h2=vec2(sa*2.865+.3,sp.z*1.35+si*.61);vec3 c2=texture2D(hc,h2).rgb;hb+=(texture2D(hn,h2).rg*2.-1.)*.55*sn;g=c.r*.6+c2.r*.4;c.g*=mix(1.,c2.g,.6*sn);
+#endif
+diffuseColor.rgb*=(.5+.95*g)*mix(1.,c.g,.85);sbump=g*sn;
+float run=texture2D(hc,vec2(sa*.8+si*.3,sq*.22+s_t*.13)).b;ssand=smoothstep(.5,.8,run)*smoothstep(-.35,.15,sq)*(1.-smoothstep(.75,1.,sq))*.6;}
 #endif`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-float fold=cos(sp.z*19.+1.3*sin(sa*4.)+.7*sin(sa*9.));normal=normalize(normal+normalize(sz)*fold*.24*sn);
+float fold=cos(sp.z*19.+1.3*sin(sa*4.)+.7*sin(sa*9.));
+#ifndef HIDE
+normal=normalize(normal+normalize(sz)*fold*.24*sn);
+#endif
+
 float sup=smoothstep(.55,.98,dot(normal,normalize(sy)));
-#ifdef FULL
-{vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float dt=dot(px,r1);normal=normalize(abs(dt)*normal+sign(dt)*.16*(dFdx(sbump)*r1+dFdy(sbump)*r2));}
-sup=clamp(sup*(.35+1.5*sbump)+ssand*1.6,0.,2.);
+#ifdef HIDE
+{vec3 ax=normalize(sz),ta=normalize(cross(ax,normal)+vec3(1e-5));normal=normalize(normal+(ta*hb.x+ax*hb.y)*.5);}
+sup=clamp(sup*(.45+.9*sbump)+ssand*1.5,0.,1.8);
 #endif
 diffuseColor.rgb=mix(diffuseColor.rgb,s_dust*.8,.26*sup*(.6+.4*blot));`)
     .replace('#include <opaque_fragment>', `#if NUM_DIR_LIGHTS>0
-{vec3 h=normalize(directionalLights[0].direction+normalize(vViewPosition));outgoingLight+=directionalLights[0].color*(diffuseColor.rgb*.6+.05)*pow(max(dot(normal,h),0.),22.)*.3*(1.-.7*min(1.,sup));} // hard shell catches the sun
+{vec3 h=normalize(directionalLights[0].direction+normalize(vViewPosition));outgoingLight+=directionalLights[0].color*(diffuseColor.rgb*.6+.05)*pow(max(dot(normal,h),0.),22.)*.22*(1.-.7*min(1.,sup));} // hard shell catches the sun
 #endif
 outgoingLight+=diffuseColor.rgb*pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),3.)*.5;
 #include <opaque_fragment>`); }; return m; }
@@ -81,13 +89,16 @@ export const LOOK = { // a, b: armour. face: skull. glow: throat and the seams b
   widow: { a: 0x9fc8ff, b: 0x6f8ce8, face: 0x86a8f4, horn: 0xffffff, glow: 0xff5ac8, boss: [0x7a8cf0, 0xffffff] }, maw: { a: 0x3a2a2c, b: 0x231a1d, face: 0x2e2224, horn: 0xffb04a, glow: 0xff6a14, boss: [0x5a2018, 0xffa030], cracks: true },
 };
 // No eyes and no face: a plough of bone for splitting dunes, over jaws that tear open sideways.
-function headMesh(L) {
+// The real-looking head: shapes from Blender, coloured for each worm and joined into three pieces that move like the simple ones
+const pale = new THREE.Color(0x7d6a50), flesh = 0x70392f; function join(parts) { let n = 0, f = 0; for (const [k] of parts) { const g = shape(k); n += g.attributes.position.count; f += g.index.count; } const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), I = new Uint16Array(f); let o = 0, q = 0; for (const [k, col] of parts) { const { position: p, normal: m, color: c } = shape(k).attributes, x = shape(k).index.array; P.set(p.array, o * 3); for (let i = 0; i < p.count; i++) { const a = c.getX(i); for (let j = 0; j < 3; j++) N[(o + i) * 3 + j] = m.array[i * 3 + j] / 127; C[(o + i) * 3] = col.r * a; C[(o + i) * 3 + 1] = col.g * a; C[(o + i) * 3 + 2] = col.b * a; } for (let i = 0; i < x.length; i++) I[q++] = x[i] + o; o += p.count; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g; }
+function headReal(L) { const g = new THREE.Group(), H = h => new THREE.Color(h), horn = H(L.horn).lerp(pale, .5), hide = H(L.a).lerp(H(L.face), .5), mat = skin(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0, side: THREE.DoubleSide })), m = new THREE.Mesh(join([['whead', hide], ['whorn', horn], ...(L.boss ? [['wcrest', H(L.boss[1]).lerp(H(L.boss[0]), .5)]] : [])]), mat); m.castShadow = m.receiveShadow = true; g.add(m);
+  g.jaws = [-1, 1].map(s => { const n = s > 0 ? 1 : 0, j = new THREE.Mesh(join([['wjaw' + n, H(L.b).lerp(H(L.face), .5)], ['wlip' + n, H(flesh)], ['wfang' + n, horn]]), mat); j.position.set(s * .92, 0, .1); j.castShadow = j.receiveShadow = true; g.add(j); j.s = s; return j; });
+  g.add(new THREE.Mesh(bake([[new THREE.CircleGeometry(.72, 16), 0x1d0a0c, [0, 0, .02]], [sph(.34, 12, 8), L.glow, [0, 0, -.02], [0, 0, 0], [1, 1, .5]]], 0), new THREE.MeshBasicMaterial({ vertexColors: true }))); g.mat = mat; scene.add(g); return g; }
+function headMesh(L) { if (real.on) return headReal(L);
   const g = new THREE.Group(), lip = 0x5a1f2c, dark = 0x2a0f18, sand = 0xe8caa0, up = [[cyl(1.02, 1.26, .9, 10), [L.a, L.face], [0, 0, -.45], [Math.PI / 2, 0, 0], [1, 1, .95]], [cyl(1.27, 1.1, .2, 10), L.b, [0, 0, -.95], [Math.PI / 2, 0, 0], [1, 1, .95]], [cyl(.86, 1, .3, 10), lip, [0, 0, .12], [Math.PI / 2, 0, 0]],
     [cone(.62, 2.5, 4), [L.face, L.horn], [0, 1.02, .8], [1.36, 0, 0], [1.25, 1, .5]], [cone(.42, 1.7, 4), [L.b, L.horn], [0, -.98, .62], [1.78, 0, 0], [1.4, 1, .5]], [box(.9, .16, 1.3), sand, [0, 1.2, -.25], [.12, 0, 0]]];
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) up.push([cone(.17, 1.25 - i * .16, 4), [L.b, L.horn], [s * (.5 + i * .24), 1.12 - i * .34, -.35], [-.95, 0, -s * (.35 + i * .34)]]); // swept-back spines
   for (let k = 0; k < 2; k++) for (let i = 0; i < 11; i++) { const a = (i + k * .5) / 11 * 6.283, r = .8 - k * .24; up.push([cone(.075, .5, 4), L.horn, [Math.sin(a) * r, Math.cos(a) * r, .4 - k * .22], [1.57 + Math.cos(a) * .55, 0, -Math.sin(a) * .0 + Math.sin(a) * .55]]); }
-  if (gfx.full) { for (let k = 0; k < 3; k++) for (let i = 0; i < 16; i++) { const a = (i + k / 3) / 16 * 6.283, r = .93 - k * .2; up.push([cone(.038, .34 - k * .05, 5), L.horn, [Math.sin(a) * r, Math.cos(a) * r, .5 - k * .2], [1.57 + Math.cos(a) * .7, 0, Math.sin(a) * .7]]); } // more teeth, ring in ring
-    for (let i = 0; i < 14; i++) { const a = (i - 6.5) * .3, b = .5 + .5 * (i % 3) / 2; up.push([cone(.08, .7 * b, 5), [L.b, L.horn], [Math.sin(a) * 1.22, Math.cos(a) * 1.15, -.9], [-1 * Math.cos(a), 0, -a]], [scale(.2, .7, .1), [L.a, L.face], [Math.sin(a) * 1.1, Math.cos(a) * 1.05, -.35], [.12 * Math.cos(a), 0, -a]]); } }
   if (L.boss) for (let i = 0; i < 9; i++) { const a = (i - 4) * .36; up.push([cone(.2, 2 - Math.abs(i - 4) * .22, 5), L.boss, [Math.sin(a) * 1.15, .55 + Math.cos(a) * .8, -.9], [-.75, 0, -a]]); }
   const mat = skin(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0, side: THREE.DoubleSide })), m = new THREE.Mesh(bake(up, .09), mat); g.add(m); m.castShadow = true;
   g.jaws = [-1, 1].map(s => { const P = [], off = [-s * .92, 0, -.1], at = (x, y, z) => [x + off[0], y + off[1], z + off[2]]; P.push([new THREE.SphereGeometry(1, 7, 7, s > 0 ? Math.PI : Math.PI / 2 - Math.PI / 2, Math.PI / 2).rotateY(s > 0 ? 0 : 0), [L.b, L.face], at(0, 0, .1), [0, 0, 0], [1.06, .98, 2.15]], [new THREE.SphereGeometry(.93, 7, 7, s > 0 ? Math.PI : 0, Math.PI / 2), lip, at(0, 0, .1), [0, 0, 0], [1.02, .95, 2.1]]);
@@ -134,7 +145,7 @@ export class Worm {
   lay() { const n = Math.ceil(this.n); while (this.seg.length < n) this.seg.push(new THREE.Vector3()); this.seg.length = n; for (let i = 0; i < n; i++) { const s = this.at((i + 1.05) * this.gap, this.seg[i]), w = Math.sin(this.ph - i * .55) * this.r * .22 * Math.min(1, i / 4), a = this.seg[Math.max(0, i - 1)]; const dx = s.x - (i ? a.x : this.p.x), dz = s.z - (i ? a.z : this.p.z), q = Math.hypot(dx, dz) || 1; s.x += dz / q * w; s.z -= dx / q * w; } }
   size(i) { const n = this.seg.length, t = (n - i) / Math.min(n, 9); return this.r * Math.min(1, .28 + t * .8) * (this.weak?.get(i) > 0 ? 1.08 : 1); }
   draw(k, eye) { const h = this.head, a = this.seg[0]; V.subVectors(this.p, a).normalize(); L4.lookAt(V, S.set(0, 0, 0), UP); h.quaternion.setFromRotationMatrix(L4); h.rotateZ(-this.roll * .22); this.pitch = Math.asin(clamp(V.y, -1, 1)); h.position.copy(this.p); h.scale.setScalar(this.r); for (const j of h.jaws) j.rotation.y = j.s * (.05 + .05 * Math.sin(this.ph * .9) + this.jaw * .85); h.mat.emissive.set(this.flc || 0xffffff); h.mat.emissiveIntensity = this.fl * .6; h.visible = !eye || this.p.distanceTo(eye) < 210;
-    for (let i = 0; i < this.seg.length && k < MAX; i++) { const s = this.seg[i], b = i ? this.seg[i - 1] : this.p, r = this.size(i) * (1 + .04 * Math.sin(this.ph * 1.5 - i * .85)); L4.lookAt(b, s, UP); Q.setFromRotationMatrix(L4); M.compose(s, Q, S.set(r, r, this.r * 1.02)); rings.setMatrixAt(k, M); C.set((i >> 1) % 2 ? this.look.b : this.look.a); if (this.fl > 0 && Math.abs(i - (this.fi ?? 0)) < 3) C.lerp(U2.set(this.flc || 0xffffff), this.fl * .8); if (this.buff) C.lerp(U2.set(this.buff), .35 + .2 * Math.sin(this.ph * 2 - i * .8)); rings.setColorAt(k, C); L4.makeRotationFromQuaternion(Q); V2.set(0, 0, -this.r * .7).applyQuaternion(Q).add(s); M.compose(V2, Q, S.set(r, r, r)); seams.setMatrixAt(k, M); C.set(this.buff || this.look.glow).multiplyScalar(.75 + .35 * Math.sin(this.ph * 1.6 - i * .7)); seams.setColorAt(k, C); if (this.look.cracks && ck < 160) { M.compose(s, Q, S.set(r, r, this.r * 1.02)); cracks.setMatrixAt(ck, M); const h = .5 + .5 * Math.sin(this.ph * 1.3 - i * .9); C.setRGB(1, .2 + h * .45, .02 + h * .12); cracks.setColorAt(ck++, C); } k++; } return k; }
+    for (let i = 0; i < this.seg.length && k < MAX; i++) { const s = this.seg[i], b = i ? this.seg[i - 1] : this.p, r = this.size(i) * (1 + .04 * Math.sin(this.ph * 1.5 - i * .85)); L4.lookAt(b, s, UP); Q.setFromRotationMatrix(L4); M.compose(s, Q, S.set(r, r, this.r * 1.02)); rings.setMatrixAt(k, M); C.set((i >> 1) % 2 ? this.look.b : this.look.a); if (this.fl > 0 && Math.abs(i - (this.fi ?? 0)) < 3) C.lerp(U2.set(this.flc || 0xffffff), this.fl * .8); if (this.buff) C.lerp(U2.set(this.buff), .35 + .2 * Math.sin(this.ph * 2 - i * .8)); rings.setColorAt(k, C); const rs = r * (real.on ? .875 : 1); L4.makeRotationFromQuaternion(Q); V2.set(0, 0, -this.r * .7).applyQuaternion(Q).add(s); M.compose(V2, Q, S.set(rs, rs, rs)); seams.setMatrixAt(k, M); C.set(this.buff || this.look.glow).multiplyScalar((real.on ? .5 : 1) * (.75 + .35 * Math.sin(this.ph * 1.6 - i * .7))); seams.setColorAt(k, C); if (this.look.cracks && ck < 160) { M.compose(s, Q, S.set(r, r, this.r * 1.02)); cracks.setMatrixAt(ck, M); const h = .5 + .5 * Math.sin(this.ph * 1.3 - i * .9); C.setRGB(1, .2 + h * .45, .02 + h * .12); cracks.setColorAt(ck++, C); } k++; } return k; }
   // Nearest body part to a point: -1 is the head
   near(p, pad = 0) { let best = null, bd = 1e9; const d0 = this.p.distanceTo(p) - this.r * 1.6 - pad; if (d0 < 0) { best = -1; bd = d0; } for (let i = 0; i < this.seg.length; i++) { const d = this.seg[i].distanceTo(p) - this.size(i) * 1.05 - pad; if (d < 0 && d < bd) { bd = d; best = i; } } return best; }
   wear(look) { if (look === this.name || !LOOK[look]) return; this.free(); this.name = look; this.look = LOOK[look]; this.head = headMesh(this.look); }
@@ -142,7 +153,7 @@ export class Worm {
   redo() { this.free(); this.head = headMesh(this.look); }
 }
 // Light or Full, also in the middle of a ride
-export function wormDetail(list) { if (gfx.full) ringG[1] ||= ringShape(true); rings.geometry = ringG[+gfx.full]; for (const m of skins) { m.defines = { ...m.defines }; if (gfx.full) m.defines.FULL = 1; else delete m.defines.FULL; m.needsUpdate = true; } for (const w of list) w?.redo(); }
+let standing = ''; export function wormDetail(list) { const now = real.on ? gfx.tier : ''; if (now === standing) return; standing = now; rings.geometry = now ? shape('wring') : ringG[0]; for (const m of skins) { mode(m); m.needsUpdate = true; } for (const w of list) w?.redo(); }
 const U2 = new THREE.Color(), V2 = new THREE.Vector3();
 export function drawWorms(list, eye, t) { let k = 0; ck = 0; for (const w of list) k = w.draw(k, eye); cracks.count = ck; if (ck) cracks.instanceMatrix.needsUpdate = cracks.instanceColor.needsUpdate = true; rings.count = seams.count = k; seams.instanceMatrix.needsUpdate = seams.instanceColor.needsUpdate = true; rings.instanceMatrix.needsUpdate = true; rings.instanceColor.needsUpdate = true; let b = 0; for (const w of list) if (w.weak) for (const [i, hp] of w.weak) if (hp > 0 && w.seg[i] && b < 8) { const s = w.seg[i], r = w.r; M.compose(V.copy(s).setY(s.y + r * 1.05), Q.identity(), S.setScalar(r * (.55 + .07 * Math.sin(t * 6 + i)))); blisters.setMatrixAt(b++, M); } for (const w of list) if (w.open && b < 10) { M.compose(V.set(0, 0, 1.5 * w.r).applyQuaternion(w.head.quaternion).add(w.head.position), Q.identity(), S.setScalar(w.r * (.62 + .12 * Math.sin(t * 11)))); blisters.setMatrixAt(b++, M); } // an open throat
   blisters.count = b; blisters.instanceMatrix.needsUpdate = true; }
